@@ -9,8 +9,8 @@
 **claude-freehand** is Claude Code with its default system prompt and toolset swapped for Freehand's: a ~200-word prompt, one Bash tool, and a cost meter after every call. A wrapper script, not a fork. On six bug-fix tasks with Claude Opus 5.5, claude-freehand fixed every bug that default Claude Code fixed (all of them, judged by hidden tests, in every scored run) and cost **44% less**. Wall time was 24% lower in total, but noisy: per task it ranged from −31% to +3%. One crashed run per arm was rerun; see Results.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/cost.dark.svg">
-  <img alt="Mean cost per task, claude-freehand vs default Claude Code" src="docs/cost.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/overview.dark.svg">
+  <img alt="Cost and wall time per task, claude-freehand vs default Claude Code: 44% cheaper, 24% faster in total" src="docs/overview.light.svg">
 </picture>
 
 ## Freehand, in one paragraph

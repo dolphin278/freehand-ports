@@ -179,8 +179,47 @@ function chart(metric: "cost" | "secs", title: string, subtitle: string, fmt: (v
   return s + "</svg>\n";
 }
 
+// One 1200x675 picture (social-card size): cost and time side by side as small multiples,
+// each panel on its own zero-based scale, headline totals above each panel.
+function overview(th: Theme): string {
+  const W = 1200, H = 675, top = 190, rowH = 66, barH = 24, gap = 3, labelW = 150;
+  const panels = [
+    { metric: "cost" as const, x0: 200, x1: 640, head: `${pct(tot.cf.cost, tot.cb.cost)} cheaper`, sub: "cost per task, USD", fmt: (v: number) => `$${v.toFixed(2)}` },
+    { metric: "secs" as const, x0: 760, x1: 1130, head: `${pct(tot.cf.secs, tot.cb.secs)} faster`, sub: "wall time per task, seconds (noisy)", fmt: (v: number) => `${Math.round(v)}s` },
+  ];
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">`;
+  s += `<rect width="${W}" height="${H}" fill="${th.surface}"/>`;
+  s += `<text x="40" y="52" font-size="30" font-weight="700" fill="${th.text}">Claude Code with a Freehand-style harness vs stock</text>`;
+  let lx = 40;
+  for (const a of ["cf", "cb"] as const) {
+    s += `<rect x="${lx}" y="72" width="16" height="16" rx="3" fill="${th.s[a]}"/><text x="${lx + 24}" y="86" font-size="18" fill="${th.text2}">${esc(ARM_LABEL[a])}</text>`;
+    lx += 24 + ARM_LABEL[a].length * 10 + 30;
+  }
+  tasks.forEach((t, i) => {
+    s += `<text x="${labelW + 30}" y="${top + i * rowH + barH + 8}" font-size="19" text-anchor="end" fill="${th.text}">${esc(t)}</text>`;
+  });
+  for (const p of panels) {
+    const max = Math.max(...tasks.flatMap((t) => ARMS.map((a) => cell(t, a)![p.metric])));
+    const sx = (v: number) => (v / max) * (p.x1 - p.x0 - 60);
+    s += `<text x="${p.x0}" y="${top - 52}" font-size="44" font-weight="800" fill="${th.s.cf}">${esc(p.head)}</text>`;
+    s += `<text x="${p.x0}" y="${top - 22}" font-size="16" fill="${th.text2}">${esc(p.sub)}</text>`;
+    s += `<line x1="${p.x0}" y1="${top - 6}" x2="${p.x0}" y2="${top + rowH * tasks.length - 12}" stroke="${th.grid}" stroke-width="2"/>`;
+    tasks.forEach((t, i) => {
+      (["cf", "cb"] as const).forEach((a, k) => {
+        const v = cell(t, a)![p.metric], w = Math.max(4, sx(v)), y = top + i * rowH + k * (barH + gap);
+        s += `<path d="M${p.x0},${y} h${w - 5} a5,5 0 0 1 5,5 v${barH - 10} a5,5 0 0 1 -5,5 h${-(w - 5)} z" fill="${th.s[a]}"/>`;
+        s += `<text x="${p.x0 + w + 8}" y="${y + barH - 6}" font-size="16" font-weight="${a === "cf" ? 700 : 400}" fill="${a === "cf" ? th.text : th.text2}">${esc(p.fmt(v))}</text>`;
+      });
+    });
+  }
+  s += `<text x="40" y="${H - 22}" font-size="16" fill="${th.text2}">Same bugs fixed in both · Claude Opus 5.5 · 6 tasks, mean of 3 runs · github.com/dolphin278/freehand-ports</text>`;
+  return s + "</svg>\n";
+}
+
 mkdirSync(join(ROOT, "docs"), { recursive: true });
 for (const mode of ["light", "dark"] as const) {
+  writeFileSync(join(ROOT, `docs/overview.${mode}.svg`), overview(THEMES[mode]));
   writeFileSync(join(ROOT, `docs/cost.${mode}.svg`), chart("cost", `claude-freehand: ${pct(tot.cf.cost, tot.cb.cost)} cheaper, same bugs fixed`, "Cost per task, USD at list price · bold: change vs default", (v) => `$${v.toFixed(2)}`, THEMES[mode]));
   writeFileSync(join(ROOT, `docs/time.${mode}.svg`), chart("secs", `claude-freehand: ${pct(tot.cf.secs, tot.cb.secs)} less wall time in total`, "Wall time per task, seconds · noisy: both arms ran concurrently", (v) => `${Math.round(v)} s`, THEMES[mode]));
 }
