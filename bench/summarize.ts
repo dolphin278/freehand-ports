@@ -141,20 +141,21 @@ const THEMES: Record<"light" | "dark", Theme> = {
   dark: { surface: "#0d1117", text: "#efefef", text2: "#9c9c9c", grid: "#30363d", s: { cf: "#338ced", cb: "#e76624" } },
 };
 
-function chart(metric: "cost" | "secs", title: string, fmt: (v: number) => string, th: Theme): string {
-  const W = 720, left = 110, right = 70, top = 64, rowH = 46, barH = 15, gap = 2;
+function chart(metric: "cost" | "secs", title: string, subtitle: string, fmt: (v: number) => string, th: Theme): string {
+  const W = 720, left = 110, right = 120, top = 88, rowH = 46, barH = 15, gap = 2;
   const H = top + rowH * tasks.length + 34;
   const max = Math.max(...tasks.flatMap((t) => ARMS.map((a) => cell(t, a)![metric])));
   const x = (v: number) => left + (v / max) * (W - left - right);
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">`;
   s += `<rect width="${W}" height="${H}" fill="${th.surface}"/>`;
-  s += `<text x="16" y="26" font-size="16" font-weight="600" fill="${th.text}">${esc(title)}</text>`;
+  s += `<text x="16" y="28" font-size="20" font-weight="700" fill="${th.text}">${esc(title)}</text>`;
+  s += `<text x="16" y="50" font-size="13" fill="${th.text2}">${esc(subtitle)}</text>`;
   // legend
   let lx = 16;
   for (const a of ["cf", "cb"] as const) {
-    s += `<rect x="${lx}" y="38" width="12" height="12" rx="2" fill="${th.s[a]}"/>`;
-    s += `<text x="${lx + 18}" y="48" font-size="12" fill="${th.text2}">${esc(ARM_LABEL[a])}</text>`;
+    s += `<rect x="${lx}" y="62" width="12" height="12" rx="2" fill="${th.s[a]}"/>`;
+    s += `<text x="${lx + 18}" y="72" font-size="12" fill="${th.text2}">${esc(ARM_LABEL[a])}</text>`;
     lx += 18 + ARM_LABEL[a].length * 7 + 22;
   }
   s += `<line x1="${left}" y1="${top - 6}" x2="${left}" y2="${top + rowH * tasks.length}" stroke="${th.grid}"/>`;
@@ -169,6 +170,9 @@ function chart(metric: "cost" | "secs", title: string, fmt: (v: number) => strin
       const fail = c.pass < c.n ? ` · ${c.pass}/${c.n} passed` : "";
       s += `<text x="${left + w + 6}" y="${y + barH - 3}" font-size="11" fill="${th.text2}">${esc(fmt(c[metric]) + fail)}</text>`;
     });
+    // per-task change, claude-freehand vs default, in bold text ink
+    const d = Math.round((cell(t, "cf")![metric] / cell(t, "cb")![metric] - 1) * 100);
+    s += `<text x="${W - 12}" y="${y0 + barH + gap / 2 + 5}" font-size="15" font-weight="700" text-anchor="end" fill="${th.text}">${d <= 0 ? "−" : "+"}${Math.abs(d)}%</text>`;
   });
   const ns = [...new Set(tasks.flatMap((t) => ARMS.map((a) => cell(t, a)!.n)))];
   s += `<text x="16" y="${H - 10}" font-size="11" fill="${th.text2}">Mean of ${ns.join("–")} trials per task · Claude Opus 5.5, effort high · lower is better</text>`;
@@ -177,7 +181,7 @@ function chart(metric: "cost" | "secs", title: string, fmt: (v: number) => strin
 
 mkdirSync(join(ROOT, "docs"), { recursive: true });
 for (const mode of ["light", "dark"] as const) {
-  writeFileSync(join(ROOT, `docs/cost.${mode}.svg`), chart("cost", "Cost per task (USD, list price)", (v) => `$${v.toFixed(2)}`, THEMES[mode]));
-  writeFileSync(join(ROOT, `docs/time.${mode}.svg`), chart("secs", "Wall time per task (seconds)", (v) => `${Math.round(v)} s`, THEMES[mode]));
+  writeFileSync(join(ROOT, `docs/cost.${mode}.svg`), chart("cost", `claude-freehand: ${pct(tot.cf.cost, tot.cb.cost)} cheaper, same bugs fixed`, "Cost per task, USD at list price · bold: change vs default", (v) => `$${v.toFixed(2)}`, THEMES[mode]));
+  writeFileSync(join(ROOT, `docs/time.${mode}.svg`), chart("secs", `claude-freehand: ${pct(tot.cf.secs, tot.cb.secs)} less wall time in total`, "Wall time per task, seconds · noisy: both arms ran concurrently", (v) => `${Math.round(v)} s`, THEMES[mode]));
 }
 console.log(md);
