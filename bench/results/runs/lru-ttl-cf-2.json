@@ -1,0 +1,15 @@
+{
+  "result": "Both reported bugs are fixed, along with several other ways the cache didn't match the contract. All 21 tests pass: the 5 existing ones and 16 new ones. The source file also passes a strict type-check. Nothing is committed.\n\n**What was wrong and is now fixed** (in `src/ttl-lru.ts`):\n1. **`size` counted expired entries.** It now clears out expired entries before counting.\n2. **`get` returned an expired value one last time.** It read the entry before clearing out expired ones. It now clears first, so an expired key returns `undefined` and is reported as `\"expired\"`.\n3. **`set` cleared expired entries after its work, not before.** That caused three problems:\n   - Setting a key that had already expired was reported as `\"replaced\"` instead of `\"expired\"`.\n   - When the cache was full of expired entries, a live entry could still be evicted for `\"capacity\"`.\n   - An entry set with a TTL of 0 was removed by the same `set` that added it.\n4. **Replacing a key didn't make it the most recently used.** It now does.\n5. **The old value was reported after it had already been overwritten.** The `\"replaced\"` report now happens first, then the entry takes the new value, as the contract says.\n6. **`set` read the clock more than once.** It now reads it once, so the expiry check and the new entry's start time use the same moment.\n\nExported names and signatures are unchanged.\n\n**New tests** (added to `src/ttl-lru.test.ts`) cover each fix. They also check that:\n- every operation clears expired entries first, oldest-used first;\n- expired entries are already gone when the `onEvict` callback runs;\n- an entry expires exactly when its TTL runs out;\n- a TTL passed to `set` overrides the default;\n- setting an existing key restarts its TTL;\n- `delete` reports correctly for live and expired keys;\n- `has`, `size`, `keys` and `delete` don't change the order;\n- a `get` that finds a live entry reports nothing;\n- the cache works with no `onEvict` given.\n\nAgainst the original code, 11 of the 21 tests fail.\n\n**Not handled:** `max <= 0`. The contract doesn't say what should happen, and `set` will still store one entry in that case.",
+  "is_error": false,
+  "num_turns": 7,
+  "duration_ms": 66119,
+  "duration_api_ms": 60733,
+  "total_cost_usd": 0.23630420000000002,
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 10860,
+    "cache_read_input_tokens": 56741,
+    "output_tokens": 6901
+  }
+}

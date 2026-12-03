@@ -1,0 +1,15 @@
+{
+  "result": "I fixed both reported bugs and four other places where the cache broke the contract. All the changes are in `src/ttl-lru.ts`. The full suite passes (21 tests: the 5 existing ones and 16 new ones). I also ran the new tests against the original code, and 9 of them fail there. Nothing is committed.\n\n**What was wrong:**\n\n1. **`size` didn't sweep.** It returned the raw map size, so expired entries were counted. It now sweeps first.\n2. **`get` read the entry before sweeping**, so it returned an expired value one last time. It now sweeps first and returns `undefined`.\n3. **`set` swept at the end instead of the start.** This caused three problems:\n   - Setting a key that had already expired reported `\"replaced\"` instead of `\"expired\"`.\n   - When the cache was full, it removed a live entry (as `\"capacity\"`) even if an expired entry would have freed the space.\n   - A just-set entry with a 0 TTL was reported as expired straight away.\n4. **Setting an existing key didn't make it the most recent.** It changed the value in place, so the key kept its old place in the order.\n5. **`\"replaced\"` was reported after the value had already changed.** The contract says the old value is reported first, then the entry takes the new value, so a callback that reads the cache now still sees the old value.\n6. **A cache with `max: 0` would have crashed** in `set`, because it tried to remove an oldest entry from an empty map. The eviction step now only runs when the map isn't empty.\n\n**What the new tests cover** (in `src/ttl-lru.test.ts`):\n- `size` and `get` ignore expired entries, and each expiry is reported exactly once.\n- All six operations sweep, least recently used first, and the entries are already gone when the callbacks run.\n- Setting an expired key versus a live one gives the right reason, and the TTL restarts using the TTL passed to that `set`.\n- `\"replaced\"` is reported before the value changes.\n- `set` on an existing key moves it to most recent, and expired entries free space before any live entry is removed for capacity.\n- `has`, `size`, `keys` and `delete` don't change the order, and neither does a `get` that misses.\n- `delete` returns the right result and reports correctly for live, expired and missing keys.\n- No callbacks happen for a `get` or `has` that finds a live entry, and the cache works without an `onEvict`.\n\nThe exported names and signatures are unchanged.",
+  "is_error": false,
+  "num_turns": 5,
+  "duration_ms": 59107,
+  "duration_api_ms": 55518,
+  "total_cost_usd": 0.3149074,
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 17619,
+    "cache_read_input_tokens": 179577,
+    "output_tokens": 6900
+  }
+}

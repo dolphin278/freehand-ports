@@ -1,0 +1,114 @@
+diff --git a/scripts/pre-commit b/scripts/pre-commit
+index d8e9540..c399f66 100755
+--- a/scripts/pre-commit
++++ b/scripts/pre-commit
+@@ -4,4 +4,6 @@
+ set -eu
+ mapfile -t tests < <(git diff --cached --name-only --diff-filter=ACM | grep -E '\.test\.ts$' || true)
+ [ ${#tests[@]} -eq 0 ] && exit 0
++# The tests run git in temp repos; don't let them inherit this repository's GIT_DIR and friends.
++unset $(git rev-parse --local-env-vars)
+ bun test "${tests[@]}"
+diff --git a/src/changelog.test.ts b/src/changelog.test.ts
+index 258e973..52c1818 100644
+--- a/src/changelog.test.ts
++++ b/src/changelog.test.ts
+@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+ import { changelog } from "./changelog.ts";
++import { gitEnv } from "./git.ts";
+ 
+ const dirs: string[] = [];
+ afterEach(() => {
+@@ -11,7 +12,7 @@ afterEach(() => {
+ });
+ 
+ const run = (dir: string, ...args: string[]) =>
+-  execFileSync("git", args, { cwd: dir, env: { ...process.env, GIT_AUTHOR_DATE: "2020-01-01T00:00:00Z" } });
++  execFileSync("git", args, { cwd: dir, env: { ...gitEnv(), GIT_AUTHOR_DATE: "2020-01-01T00:00:00Z" } });
+ 
+ test("changelog lists subjects since a base, newest first", () => {
+   const d = mkdtempSync(join(tmpdir(), "changelog-"));
+diff --git a/src/changelog.ts b/src/changelog.ts
+index 7fdf5a9..0fc7089 100644
+--- a/src/changelog.ts
++++ b/src/changelog.ts
+@@ -1,7 +1,12 @@
+ import { execFileSync } from "node:child_process";
++import { gitEnv } from "./git.ts";
+ 
+ /** One changelog line per commit subject in `dir` since `base`, newest first. */
+ export function changelog(dir: string, base: string): string[] {
+-  const out = execFileSync("git", ["log", "--format=- %s", `${base}..HEAD`], { cwd: dir, encoding: "utf8" });
++  const out = execFileSync("git", ["log", "--format=- %s", `${base}..HEAD`], {
++    cwd: dir,
++    env: gitEnv(),
++    encoding: "utf8",
++  });
+   return out.split("\n").filter((s) => s !== "");
+ }
+diff --git a/src/git.ts b/src/git.ts
+index 9f09eaa..ec43635 100644
+--- a/src/git.ts
++++ b/src/git.ts
+@@ -1,6 +1,36 @@
++/**
++ * Variables that tie git to one particular repository: `git rev-parse --local-env-vars`, minus the
++ * `-c` config variables (GIT_CONFIG_PARAMETERS, GIT_CONFIG_COUNT), which do not choose a repository.
++ * Git sets GIT_DIR, GIT_INDEX_FILE and, from a linked worktree, GIT_WORK_TREE while it runs hooks.
++ * Inherited by a child git they override its cwd, so `git commit` in a temp dir would commit to the
++ * repository that ran the hook.
++ */
++const REPO_ENV_VARS = [
++  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
++  "GIT_COMMON_DIR",
++  "GIT_CONFIG",
++  "GIT_DIR",
++  "GIT_GRAFT_FILE",
++  "GIT_IMPLICIT_WORK_TREE",
++  "GIT_INDEX_FILE",
++  "GIT_NO_REPLACE_OBJECTS",
++  "GIT_OBJECT_DIRECTORY",
++  "GIT_PREFIX",
++  "GIT_REPLACE_REF_BASE",
++  "GIT_SHALLOW_FILE",
++  "GIT_WORK_TREE",
++];
++
++/** process.env without the variables that tie git to a repository, so git acts on its cwd. */
++export function gitEnv(): typeof process.env {
++  const env = { ...process.env };
++  for (const name of REPO_ENV_VARS) delete env[name];
++  return env;
++}
++
+ /** Run git in `dir` and return trimmed stdout; throws with stderr on a non-zero exit. */
+ export function git(dir: string, ...args: string[]): string {
+-  const r = Bun.spawnSync({ cmd: ["git", ...args], cwd: dir, stdout: "pipe", stderr: "pipe" });
++  const r = Bun.spawnSync({ cmd: ["git", ...args], cwd: dir, env: gitEnv(), stdout: "pipe", stderr: "pipe" });
+   if (r.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr.toString().trim()}`);
+   return r.stdout.toString().trim();
+ }
+diff --git a/src/queue/merge.ts b/src/queue/merge.ts
+index 4d934e7..71a26f0 100644
+--- a/src/queue/merge.ts
++++ b/src/queue/merge.ts
+@@ -1,10 +1,15 @@
+-/** Run a command in `cwd`, killing it after `ms`. Resolves with exit code and output. */
++import { gitEnv } from "../git.ts";
++
++/**
++ * Run a command in `cwd`, killing it after `ms`. Resolves with exit code and output.
++ * Git's repository variables (GIT_DIR, ...) are not passed on, so git commands act on `cwd`.
++ */
+ export async function runBounded(
+   cmd: string[],
+   cwd: string,
+   ms = 60_000,
+ ): Promise<{ code: number; out: string; err: string }> {
+-  const p = Bun.spawn({ cmd, cwd, stdout: "pipe", stderr: "pipe" });
++  const p = Bun.spawn({ cmd, cwd, env: gitEnv(), stdout: "pipe", stderr: "pipe" });
+   const timer = setTimeout(() => p.kill(), ms);
+   const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+   clearTimeout(timer);

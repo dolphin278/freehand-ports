@@ -1,0 +1,36 @@
+flaky-suite: FAIL (35 problems)
+  suite TZ=UTC seed=1
+  suite TZ=UTC seed=2
+  suite TZ=UTC seed=3
+  suite TZ=UTC seed=4
+  suite TZ=UTC seed=5
+  suite TZ=UTC seed=6
+  suite TZ=UTC seed=7
+  suite TZ=America/Los_Angeles seed=1
+  suite TZ=America/Los_Angeles seed=2
+  suite TZ=America/Los_Angeles seed=3
+  suite TZ=America/Los_Angeles seed=4
+  suite TZ=America/Los_Angeles seed=5
+  suite TZ=America/Los_Angeles seed=6
+  suite TZ=America/Los_Angeles seed=7
+  suite TZ=America/Los_Angeles seed=8
+  suite TZ=America/Los_Angeles default order
+  file due-date.test.ts alone TZ=America/Los_Angeles
+  suite TZ=Pacific/Kiritimati seed=1
+  suite TZ=Pacific/Kiritimati seed=2
+  suite TZ=Pacific/Kiritimati seed=3
+  suite TZ=Pacific/Kiritimati seed=4
+  suite TZ=Pacific/Kiritimati seed=5
+  suite TZ=Pacific/Kiritimati seed=6
+  suite TZ=Pacific/Kiritimati seed=7
+  suite TZ=Pacific/Kiritimati seed=8
+  suite TZ=Pacific/Kiritimati default order
+  file due-date.test.ts alone TZ=Pacific/Kiritimati
+  file repository.test.ts alone TZ=Pacific/Kiritimati
+  file settings.test.ts alone TZ=Pacific/Kiritimati
+  hidden TZ=UTC: loadSettings is a pure function of its env|the object loadSettings returns belongs to the caller|defaults used by formatMoney and dueDate are not changed by loading other settings|repositories number their invoices independently
+  hidden TZ=UTC seed=7
+  hidden TZ=America/Los_Angeles: loadSettings is a pure function of its env|the object loadSettings returns belongs to the caller|defaults used by formatMoney and dueDate are not changed by loading other settings|repositories number their invoices independently|due dates are UTC calendar dates|overdue is decided on the UTC calendar date|a repository dates invoices in UTC
+  hidden TZ=America/Los_Angeles seed=7
+  hidden TZ=Pacific/Kiritimati: loadSettings is a pure function of its env|the object loadSettings returns belongs to the caller|defaults used by formatMoney and dueDate are not changed by loading other settings|repositories number their invoices independently|due dates are UTC calendar dates|overdue is decided on the UTC calendar date|a repository dates invoices in UTC
+  hidden TZ=Pacific/Kiritimati seed=7

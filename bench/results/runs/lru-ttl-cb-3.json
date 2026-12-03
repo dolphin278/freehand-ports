@@ -1,0 +1,15 @@
+{
+  "result": "`TtlLru` now follows the contract. All 19 tests pass: the 5 existing ones and 14 new ones. When I ran the new tests against the old code, 8 of them failed. Nothing is committed.\n\n**What was wrong** (all in `src/ttl-lru.ts`):\n\n1. **`size` didn't sweep**, so it counted expired entries. It now sweeps first.\n2. **`get` read the entry before sweeping**, so an expired entry returned its value one last time. It now sweeps, then looks up the key.\n3. **`set` swept at the end instead of the start.** This caused three problems:\n   - When the cache was full of mostly expired entries, setting a new key pushed out a live entry (\"capacity\") even though sweeping would have freed room.\n   - Setting a key whose entry had expired reported it as `\"replaced\"` instead of `\"expired\"`.\n   - An entry set with a TTL of 0 was removed during the same `set` call. Now it stays until the next operation sweeps it.\n4. **Setting an existing key didn't make it the most recent**, so it could still be pushed out first as least recently used.\n5. **The `\"replaced\"` callback ran after the entry already held the new value.** It now runs first, as the contract says.\n\n`has`, `delete`, `keys` and the sweep itself already matched the contract, so I left them alone.\n\n**Tests** (`src/ttl-lru.test.ts`): each fix above has a test. Others cover:\n- the exact TTL boundaries\n- expired entries being removed least recently used first, and gone before their callbacks run\n- `has`, `size`, `keys` and `delete` not changing the order\n- `get` on a live entry reporting nothing\n- `delete` on an expired key returning `false` and reporting only `\"expired\"`\n- the cache working without `onEvict`\n\nTwo of the tests look at the private `map` from inside the callback to check what the cache holds when callbacks run. Nothing public exposes that.\n\n**Not covered by the contract:** with `max: 0`, the old code crashed on the first `set`. It now no longer crashes and simply adds the entry, so the cache holds one entry. If `max: 0` should mean \"store nothing\", tell me and I'll change it.",
+  "is_error": false,
+  "num_turns": 7,
+  "duration_ms": 63996,
+  "duration_api_ms": 60459,
+  "total_cost_usd": 0.34276120000000004,
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 18755,
+    "cache_read_input_tokens": 265126,
+    "output_tokens": 6982
+  }
+}

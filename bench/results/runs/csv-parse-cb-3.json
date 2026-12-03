@@ -1,0 +1,15 @@
+{
+  "result": "I rewrote the parser in `src/csv.ts` and added tests to `src/csv.test.ts`. `bun test` passes: 25 tests, including the 4 that were already there. Nothing is committed.\n\n**Cause:** the old parser just split the text on `\\n` and then on the delimiter. That's why quoted delimiters, newlines and `\"\"` broke, why CRLF files kept a `\\r` on the last field, and why a trailing newline added an empty row.\n\n**Fix:** `parseCsv` now reads the input one character at a time and follows each rule in your spec.\n- **Line endings:** records end at LF or CRLF, and a bare `\\r` is kept as data. One line break at the very end adds no row; each extra one adds a row. `\"\"` gives `[]` and `\"\\n\"` gives `[[\"\"]]`.\n- **Quoted fields:** a field is quoted only if `\"` is its very first character. Inside it, `\"\"` becomes one quote, and delimiters, LF and CRLF are kept exactly as written. If the closing quote never comes, it throws an error containing `unterminated`.\n- **Other rules:** a quote anywhere else is an ordinary character, whitespace is never trimmed, and a leading BOM is dropped.\n- **Header mode:** works as before. A record with the wrong field count throws an error with its row number (header is row 1), and a repeated header name takes the last column's value.\n\n**The new tests** cover every point in the bug report and your spec.\n\n**Three decisions you should know about, since the spec doesn't cover them:**\n- **Text after a closing quote** (e.g. `\"a\"b,c`): I keep it and add it to the field, giving `ab`. RFC 4180 treats this as invalid, so throwing an error would be the stricter alternative.\n- **Invalid delimiter:** `parseCsv` now throws if `opts.delimiter` is not exactly one character, or is `\"`, `\\n` or `\\r`.\n- **Header names like `__proto__`:** these are stored as ordinary keys, so a CSV header can't change the object's prototype.",
+  "is_error": false,
+  "num_turns": 4,
+  "duration_ms": 53218,
+  "duration_api_ms": 50634,
+  "total_cost_usd": 0.2749228,
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 15716,
+    "cache_read_input_tokens": 138614,
+    "output_tokens": 6072
+  }
+}

@@ -1,0 +1,17 @@
+#!/bin/bash
+# claude-freehand: run Claude Code the FreeHand way (https://microsoft.github.io/FreeHand/).
+# A descriptive ~200-word system prompt, Bash as the only tool, no project or user settings, no MCP servers,
+# and a one-line cost/context footer after every tool call. Runs on whatever Claude Code login you have.
+#
+# usage: claude-freehand -p "<task>" [any other claude flags, e.g. --model, --output-format json]
+set -eu
+HERE="$(cd "$(dirname "$0")" && pwd)"
+settings=$(printf '{"hooks":{"PostToolUse":[{"matcher":"","hooks":[{"type":"command","command":"bun %s/hooks/meter.ts"}]}]}}' "$HERE")
+exec claude \
+  --system-prompt-file "$HERE/prompt.md" \
+  --tools Bash \
+  --allowedTools Bash \
+  --setting-sources "" \
+  --settings "$settings" \
+  --strict-mcp-config \
+  "$@"

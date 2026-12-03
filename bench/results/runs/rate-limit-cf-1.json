@@ -1,0 +1,15 @@
+{
+  "result": "I fixed the throttle in `src/token-bucket.ts` and added tests to `src/token-bucket.test.ts`. `bun test` passes (18 tests: the 4 that were already there plus 14 new ones). Nothing is committed.\n\n**Cause of the burst:** each `acquire` checked the bucket and slept on its own. All 40 waiting calls saw the same empty bucket, slept about 100 ms, and then all took a token. The count went negative, so 50 tokens were granted in the first 100 ms.\n\n**What changed:**\n- **Rate bound:** waiting calls go into one queue that a single scheduler works through. Only the call at the front waits, and tokens are taken only when they're really there. The 50-call reproduction now gives 10 at 0 ms, then one every 100 ms, with the last at 4000 ms. A test checks the bound after every grant.\n- **No drift:** tokens are stored scaled by 1000, so whole-number clocks and rates refill exactly instead of building up rounding error.\n- **FIFO:** calls resolve in the order they were made. An `acquire(8)` is no longer overtaken by later 1-token calls, and a small call at the front isn't held up by a large one behind it.\n- **Abort:** an aborted call leaves the queue, rejects with `signal.reason` and takes no tokens. If it was at the front, the next call is served as soon as its tokens are available, not when the aborted call's wait would have ended. Since `sleep` can't be cancelled, each wait is tagged and older ones are ignored when they finish. An already-aborted signal rejects straight away, and aborting after a call has resolved does nothing.\n- **`acquire(n > capacity)`:** the promise rejects with a `RangeError`, with no synchronous throw, and other waiters are unaffected. Negative or NaN `n` is treated the same way.\n- **`tryAcquire`:** returns `false` whenever anything is queued.\n- **Waking:** the scheduler checks the clock again every time it wakes, so a `sleep` that runs late can't cause an early grant.\n\n**Changes you didn't ask for:**\n- The constructor now throws a `RangeError` if `capacity` or `refillPerSec` is not a positive finite number. A rate of 0 would otherwise mean waiting forever.\n- If the injected `sleep` rejects, every queued call rejects with that error rather than retrying in a loop.\n\nMost new tests use a manual fake clock, where waits finish only when the test moves time forward. One short test uses real timers and only checks lower bounds, so it shouldn't be flaky.\n\nI also ran the new tests against the original code: they fail, and the run hangs on the `acquire(n > capacity)` test because the old code never rejects it. The fixed file is back in place and the full suite passes.",
+  "is_error": false,
+  "num_turns": 7,
+  "duration_ms": 237806,
+  "duration_api_ms": 113657,
+  "total_cost_usd": 0.4214562,
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 17857,
+    "cache_read_input_tokens": 79621,
+    "output_tokens": 13131
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "result": "The gate now treats a 5xx or a failed connection as \"not completed yet\" and keeps polling. A 4xx still fails straight away. `bun test` passes: 6 tests, 0 failures. Nothing is committed.\n\n**What changed in `src/wait-checks.ts`**\n- **`UNAVAILABLE`**: a new exported constant. There is also a new type, `Reading`, which means a check run, `undefined` (no run yet), or `UNAVAILABLE`.\n- **`latestRun`**: returns `UNAVAILABLE` when the fetch itself fails (refused connection, DNS error, reset) or the response is 5xx. Other non-OK statuses, such as 401 or 404, still throw. Only the `fetch` call is wrapped, so a 200 with an unreadable body still throws instead of being quietly retried.\n- **`verdict`**: a check whose reading is `UNAVAILABLE` goes on the waiting list. It can never count as green. A check that has actually failed still stops the gate at once, even if another check can't be read at that moment.\n- **`waitChecks`**: only its types changed. The existing 30-minute limit already covers an outage, so a long outage ends in \"not releasing: still waiting on … after 30 min\".\n\n**Tests in `src/wait-checks.test.ts`**\n- `verdict`: an unavailable check waits, alone or next to a green one, and a red check still wins over an unavailable one.\n- `waitChecks`: it waits out an outage and then releases on green, and it gives up without releasing if the outage outlasts the limit.\n- `latestRun`: 500 and 503 return `UNAVAILABLE`, 401 and 404 throw, and a refused connection (a stopped server's port) returns `UNAVAILABLE`.\n\nI checked that the new `latestRun` tests fail against the original code. The new `verdict` and `waitChecks` tests passed against it too, because the old code already treated anything without a \"completed\" status as waiting. They still pin the behaviour you asked for.\n\nThe repo has no TypeScript checker installed, so I couldn't run a type check.\n\nOne remaining gap: a request that hangs, rather than failing, has no timeout. It can stall the gate past its 30 minutes because the limit is only checked between polls. Adding `signal: AbortSignal.timeout(...)` to the fetch would make a hang count as `UNAVAILABLE`. I left it out because it wasn't in the request.",
+  "is_error": false,
+  "num_turns": 6,
+  "duration_ms": 51306,
+  "duration_api_ms": 47481,
+  "total_cost_usd": 0.28603799999999996,
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 16097,
+    "cache_read_input_tokens": 219470,
+    "output_tokens": 5666
+  }
+}

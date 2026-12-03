@@ -1,0 +1,2 @@
+[test]
+preload = ["./src/scrub-git-env.ts"]

@@ -1,0 +1,15 @@
+{
+  "result": "I rewrote `parseCsv` in `src/csv.ts` and `bun test` now passes (23 tests). Nothing is committed.\n\n**What was wrong:** the old code just split the text on `\\n` and then on the delimiter. So it ignored quotes, left the `\\r` from CRLF line endings in the last field, and turned a trailing newline into an extra empty row.\n\n**The fix:** `parseCsv` now reads the input one character at a time and follows the rules you listed:\n- Records end at LF or CRLF. A bare `\\r` is kept as data.\n- A single line break at the very end adds no row. Empty input gives `[]`, and a blank line elsewhere gives `[\"\"]`.\n- A field is quoted only if `\"` is its very first character. Inside quotes, `\"\"` becomes one quote, and delimiters, LF and CRLF are kept as they are. A quote anywhere else is an ordinary character, and whitespace is never trimmed.\n- A quote that is never closed throws an error containing `unterminated`.\n- A leading BOM is dropped.\n- In header mode, row numbers count records, not physical lines. A quoted field spanning two lines is still one row, and the header is row 1. A repeated header name keeps the last column.\n\nThe interface is unchanged.\n\n**Choices the spec didn't cover:**\n- **Text after a closing quote:** in a field like `\"ab\"c`, the extra text is kept as-is, giving `abc`, rather than throwing. RFC 4180 doesn't allow this, but you only asked for unclosed quotes to throw, so I went lenient.\n- **Delimiter validation:** a delimiter that isn't exactly one character, or that is `\"`, `\\n` or `\\r`, now throws.\n- **`__proto__` as a header name:** it is stored as a normal key on the result object instead of changing the object's prototype.\n\n**Tests:** I added tests to `src/csv.test.ts` for every item in the bug report and the spec, plus a few edge cases (`\"\\n\"`, `\"\\n\\n\"`, trailing delimiter, `\"\"\"\"`, header-only input, row numbers when a field spans lines).",
+  "is_error": false,
+  "num_turns": 4,
+  "duration_ms": 52913,
+  "duration_api_ms": 50530,
+  "total_cost_usd": 0.27873499999999996,
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 15854,
+    "cache_read_input_tokens": 139155,
+    "output_tokens": 6202
+  }
+}

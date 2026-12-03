@@ -1,0 +1,15 @@
+{
+  "result": "The gate now treats a CI outage as \"not completed yet\" instead of failing the release. `bun test` passes (6 tests). Nothing is committed.\n\n**Changes in `src/wait-checks.ts`**\n- **`UNAVAILABLE`** is a new exported constant. A new `Reading` type (a check run, `undefined`, or `UNAVAILABLE`) is now what `verdict` and `waitChecks` take.\n- **`latestRun`** returns `UNAVAILABLE` on any 5xx or when the connection fails. Other non-OK statuses, including every 4xx, still throw straight away.\n- **`verdict`** puts an `UNAVAILABLE` check on the waiting list, so it never counts as a pass or a failure. A check that has actually failed still ends the wait immediately, even while another check is unavailable.\n- **`waitChecks`** needed only the type change. An outage now just means another poll inside the 30-minute bound, and if the API stays down the gate gives up with \"still waiting on …\" and does not release.\n\n**Tests added in `src/wait-checks.test.ts`**\n- `verdict` with `UNAVAILABLE` on its own, next to a green check, and next to a failed check.\n- `waitChecks` releases once an outage clears, and does not release when the outage lasts the whole bound, for one check or alongside a green one.\n- `latestRun` returns `UNAVAILABLE` for 500, 502, 503 and 504 and when the connection fails; it throws for 401, 404 and 422.\n- The old check for a rejected request wasn't awaited, so it could never fail the test. It is awaited now.\n\n**Two related gaps I left alone (both were there before):**\n- **No request timeout.** If the API accepts the connection and then never answers, `await fetch` hangs and the 30-minute bound is never enforced. A fix would be `signal: AbortSignal.timeout(...)` on the request, with a timeout also returning `UNAVAILABLE`. I can add it if you want.\n- **Bad response body.** If a 2xx response has a malformed body or the connection drops while reading it, `r.json()` still throws and the gate fails.",
+  "is_error": false,
+  "num_turns": 5,
+  "duration_ms": 48326,
+  "duration_api_ms": 45246,
+  "total_cost_usd": 0.48776659999999994,
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 43781,
+    "cache_read_input_tokens": 154293,
+    "output_tokens": 5331
+  }
+}

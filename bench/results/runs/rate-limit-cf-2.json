@@ -1,0 +1,15 @@
+{
+  "result": "I fixed the throttle in `src/token-bucket.ts` and added 13 tests to `src/token-bucket.test.ts`. `bun test` passes (17 tests). Nothing is committed.\n\n**Cause:** each waiting `acquire` checked the bucket on its own, slept for its own shortfall, then took tokens without checking again. In your reproduction, all 40 waiters saw an empty bucket, each slept about 100 ms, and then all of them took a token from the same single refill. The balance went to −39 and 50 calls were granted in the first 100 ms. The same design caused the other two complaints: there was no queue, so small requests could get ahead of `acquire(8)`, and abort only rejected the promise while the call kept running and still took its tokens.\n\n**Fix:**\n- **One queue:** calls wait in a single first-in-first-out queue, and only the call at the front can take tokens. One routine serves the front as long as tokens cover it, then sleeps only as long as the front needs.\n- **Cancellation:** an aborted call is removed from the queue and rejects with the signal's `reason`, without taking tokens. The queue is then served again straight away, so the next call goes as soon as its tokens exist. Since `sleep` can't be cancelled, a new, shorter sleep is started when the next call needs less time than the sleep already running.\n- **Other cases:** an already-aborted signal or `n > capacity` returns a rejected promise (a `RangeError` for the size case) and leaves other waiters alone. `tryAcquire` returns `false` whenever anyone is queued. A clock that hasn't advanced (or goes backwards) adds no tokens.\n\n**Tests:** they use a fake clock whose sleeps only finish when the test moves time forward. They cover:\n- the 50-call reproduction: the rate limit holds at every 10 ms step, exactly 11 grants by 100 ms, the last at 4000 ms, and calls finish in the order made\n- `acquire(8)` not being overtaken\n- several abort cases, including \"aborted calls take no tokens\"\n- the `RangeError` case and `tryAcquire` while others are queued\n- a `sleep` that wakes too early\n- the default real clock\n\nRun against the original code, the first five new tests fail and the suite then hangs, so they do catch the bug.\n\n**Behaviour changes to know about:**\n- The constructor now throws a `RangeError` if `capacity` or `refillPerSec` isn't a positive finite number.\n- `acquire` with a negative or NaN count rejects with a `RangeError`, and `tryAcquire` returns `false` for those counts and for `n > capacity`.",
+  "is_error": false,
+  "num_turns": 7,
+  "duration_ms": 232032,
+  "duration_api_ms": 107111,
+  "total_cost_usd": 0.3766704,
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 15093,
+    "cache_read_input_tokens": 78152,
+    "output_tokens": 12012
+  }
+}

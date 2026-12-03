@@ -1,0 +1,4 @@
+node_modules/
+bench/results/runs/*.out
+bench/results/runs/*.err
+bench/results/current-run

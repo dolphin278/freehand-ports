@@ -1,0 +1,15 @@
+{
+  "result": "I fixed the gate. A 5xx response or a failed connection now counts as \"not completed yet\", so the gate keeps waiting within its 30-minute bound instead of failing the release. A 4xx still fails at once. `bun test` passes (6 tests). I couldn't run a separate type check because the bun type definitions aren't installed here. Nothing is committed.\n\n**Changes in `src/wait-checks.ts`:**\n- **`UNAVAILABLE`** is a new exported constant that `latestRun` returns when the API can't answer. There is also a new `Read` type, meaning a check run, `undefined`, or `UNAVAILABLE`, which `verdict` and `waitChecks` now use.\n- **`latestRun`** returns `UNAVAILABLE` if the request itself fails or the status is 500 or above. Any other non-OK status, such as 401 or 404, still throws as before.\n- **`verdict`** treats `UNAVAILABLE` like a check that hasn't started: it puts the check on the waiting list. It never counts as green, so the gate can't release on it. If another check has failed, the result is still red straight away.\n- **`waitChecks`** already handled waiting, so its loop didn't change. If the outage lasts the full 30 minutes, it gives up and doesn't release, with the usual \"still waiting on …\" message.\n\n**New tests in `src/wait-checks.test.ts`:**\n- `verdict` returns waiting for `UNAVAILABLE`, both alone and alongside green checks, and still returns red if another check failed.\n- `waitChecks` keeps waiting through several `UNAVAILABLE` reads and releases once the check reads green. If the API never recovers, it times out without releasing.\n- `latestRun` returns `UNAVAILABLE` on a 500, a 503 and a refused connection, and throws on a 401 and a 404.\n- The old assertion on the HTTP 500 error was never awaited, so it could not fail. All error assertions are now awaited.\n\n**Two cases this change doesn't cover:**\n- **A request that hangs:** `fetch` has no timeout, so a connection that never answers would stall the gate past its 30-minute limit. It still wouldn't release. Adding `signal: AbortSignal.timeout(...)` and treating the timeout as `UNAVAILABLE` would fix that.\n- **A response that drops partway:** only a failure of the request itself counts as unavailable. If the connection drops while the body of a 200 response is being read, it still throws and fails the gate.",
+  "is_error": false,
+  "num_turns": 4,
+  "duration_ms": 42427,
+  "duration_api_ms": 38549,
+  "total_cost_usd": 0.1519064,
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 6945,
+    "cache_read_input_tokens": 20372,
+    "output_tokens": 4612
+  }
+}

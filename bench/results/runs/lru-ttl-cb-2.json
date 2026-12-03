@@ -1,0 +1,15 @@
+{
+  "result": "I fixed `TtlLru` in `src/ttl-lru.ts` so it follows the contract, and added 17 tests to `src/ttl-lru.test.ts`. All 22 tests pass, including the 5 that were already there. When I ran the new tests against the original code, 11 of them failed, so they do catch the old behaviour. Nothing is committed.\n\n**What was wrong**\n\n1. **`size` counted expired entries.** It never removed them first. It now does.\n2. **`get` could return an expired value.** It read the entry before removing expired ones, so it returned the old value once. It now removes expired entries first, and moves the key to most recent only when it finds a live one.\n3. **`set` removed expired entries at the end instead of the start.** That caused three more bugs:\n   - On a full cache, a live entry could be evicted for `\"capacity\"` even though an expired entry should have freed the slot.\n   - Setting a key that had already expired was reported as `\"replaced\"` instead of `\"expired\"`.\n   - An entry set with a very short TTL could be expired by the same `set` call that added it.\n4. **Setting an existing key didn't make it most recent.** It now does.\n5. **The `\"replaced\"` callback ran after the new value was stored.** It now runs first, while the entry still holds the old value.\n6. **`set` read the clock twice.** It reads it once, so the check for expired entries and the new expiry time use the same moment.\n\n**Tests added:**\n- `size` and `get` with expired entries, including an entry that is still live 1 ms before its expiry and expired exactly at it\n- a per-entry TTL overriding the default\n- every operation (`get`, `set`, `has`, `delete`, `size`, `keys`) removing expired entries first, oldest first, with each entry already gone when its callback runs\n- capacity eviction choosing the least recently used entry and never a live one when an expired one exists\n- setting an expired key, and setting an existing key (moves it to most recent and restarts its TTL)\n- `has`, `size`, `keys`, `delete` and a `get` that misses leaving the order unchanged\n- `delete` returning `false` for a missing or expired key and reporting it as `\"deleted\"` only when the key was live\n- the callback running exactly once per entry, and never for a `get` or `has` that finds a live entry\n- the cache working with no callback\n\nI made one change the contract doesn't ask for. If `max` is 0 or less, the old code crashed on `set` because it tried to evict from an empty cache. I added a guard so it doesn't crash. The contract doesn't say what `max <= 0` should do, so I didn't decide that.",
+  "is_error": false,
+  "num_turns": 6,
+  "duration_ms": 68604,
+  "duration_api_ms": 65062,
+  "total_cost_usd": 0.3642074,
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 20215,
+    "cache_read_input_tokens": 224497,
+    "output_tokens": 7877
+  }
+}

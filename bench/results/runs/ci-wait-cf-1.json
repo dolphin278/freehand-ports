@@ -1,0 +1,15 @@
+{
+  "result": "The release gate now keeps waiting through a CI API outage instead of failing the release. `bun test` passes (5 tests), and nothing is committed.\n\n**Fix in `src/wait-checks.ts`**\n- **New constant:** `UNAVAILABLE` is exported. It means \"the API couldn't answer\", which tells us nothing about the check itself.\n- **`latestRun`:** it now returns `UNAVAILABLE` on any 5xx response or when the connection fails. Other errors such as 4xx still throw right away.\n- **`verdict`:** a check whose run is `UNAVAILABLE` counts as waiting, the same as one that hasn't finished. A release can only go out once the checks are actually read as green, and the 30-minute limit still applies, so an outage that never ends stops the release with the usual \"still waiting\" message.\n- **Types:** `verdict` and `waitChecks` now accept `UNAVAILABLE` as a possible result of reading a check.\n\n**Tests in `src/wait-checks.test.ts`**\n- `verdict` treats an `UNAVAILABLE` check as waiting, on its own and next to a green check.\n- If the API goes down partway through the wait, the gate keeps waiting and releases only once the check reads green. If the outage outlasts the limit, it stops without releasing.\n- `latestRun` returns `UNAVAILABLE` for 500 and 503, and throws for 403 and 404.\n- `latestRun` returns `UNAVAILABLE` when it can't connect, tested against a server that has been shut down.\n\nThe old HTTP-error test wasn't awaited, so it couldn't fail even if its check was wrong. The new 4xx checks are awaited.\n\nI couldn't run a separate TypeScript type check because the Bun type definitions aren't installed here; only `bun test` was run.",
+  "is_error": false,
+  "num_turns": 4,
+  "duration_ms": 38702,
+  "duration_api_ms": 35722,
+  "total_cost_usd": 0.17155320000000002,
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 9929,
+    "cache_read_input_tokens": 19246,
+    "output_tokens": 4412
+  }
+}

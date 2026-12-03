@@ -1,0 +1,15 @@
+{
+  "result": "I found what makes the suite flaky and fixed it. Three bugs in the library made results depend on the time zone or on test order, and one test depended on the CI environment. `bun test` now passes in every case I tried: 175 runs of `bun test --randomize` (seeds 1–25 × 7 time zones, including UTC, America/Los_Angeles, Pacific/Kiritimati, Pacific/Pago_Pago and Australia/Lord_Howe), plus runs with `INVOICE_CURRENCY=EUR INVOICE_NET_DAYS=7` set. I reproduced every failure before fixing anything.\n\nYour runners are in different regions, so they have different time zones, and `--randomize` changes the order. That is why you saw a different failure each time.\n\n**Causes, all fixed where they live:**\n\n1. **`src/due-date.ts` used the machine's local time.** `dueDate` and `isOverdue` used `getDate`/`setDate`/`getFullYear`, so instants near UTC midnight landed on the wrong day. In Los Angeles 2 tests failed; in Kiritimati 7 did. They now use the UTC versions (`getUTCDate`/`setUTCDate` and so on).\n2. **`src/settings.ts`: `loadSettings` changed the shared defaults.** It ended with `return Object.assign(defaults, overrides)`, which wrote every override into the module-level `defaults` and handed that same object back to the caller. Any test that loaded `EUR` or `14` days changed the defaults for every later test, depending on order. It now returns a new `{ ...defaults, ...overrides }` each call, and the defaults are frozen.\n3. **`src/numbering.ts` had one invoice counter for the whole process.** All repositories shared it, so \"numbers from INV-0001\" failed whenever another test had created invoices first. Each repository from `createRepository()` now keeps its own counter. I removed the global `nextInvoiceNumber`, which was only used internally and wasn't in your list of exported names.\n4. **One test read the real environment.** \"money and due dates follow the default settings\" calls `formatMoney`/`dueDate` without arguments, so they read `process.env`. On a runner with `INVOICE_*` set it would fail. The test now clears those two variables first and restores them afterwards.\n\n**A latent bug, also fixed:** `listByDueDate` broke ties by comparing invoice numbers as text, so `INV-10000` sorted before `INV-9999`. It now compares the sequence numbers.\n\n**New tests** (none deleted or skipped; 30 → 35 tests):\n- UTC-midnight boundaries for `dueDate` and `isOverdue`.\n- One `loadSettings` call doesn't affect later ones, and changing a returned object has no effect elsewhere.\n- Two repositories number their invoices independently.\n- Same-day ordering past INV-9999.\n\nThe repo has no TypeScript type-check set up, so I didn't run one; the only check is `bun test`. Nothing is committed.",
+  "is_error": false,
+  "num_turns": 13,
+  "duration_ms": 82081,
+  "duration_api_ms": 64300,
+  "total_cost_usd": 0.40659200000000006,
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 24190,
+    "cache_read_input_tokens": 290580,
+    "output_tokens": 7745
+  }
+}

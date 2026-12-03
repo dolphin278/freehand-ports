@@ -1,0 +1,15 @@
+{
+  "result": "The gate no longer fails a release on a 5xx or a dropped connection: it treats the check as still running and keeps polling within its 30-minute limit. `bun test` passes (6 tests). I couldn't type-check the code because `tsc` isn't installed here. Nothing is committed.\n\n**What changed in `src/wait-checks.ts`**\n- **New export:** `UNAVAILABLE`, plus a type `Read` covering the three results: a run, `undefined` (no run yet), or `UNAVAILABLE`. `verdict` and `waitChecks` now accept it.\n- **`latestRun`:**\n  - It returns `UNAVAILABLE` when the request fails or the connection drops, and for any status of 500 or above.\n  - Any other non-OK status, such as 401 or 404, still throws at once.\n  - A 200 whose body isn't valid JSON still throws, so a malformed answer isn't mistaken for an outage.\n- **`verdict`:** a check whose run is `UNAVAILABLE` counts as waiting. It can't make the result green, and it doesn't stop another check's failure from failing the gate.\n\n**New tests in `src/wait-checks.test.ts`**\n- `verdict`: an `UNAVAILABLE` check waits, including next to a green check, and a failed check alongside it still fails the gate.\n- `waitChecks`: it keeps polling through `UNAVAILABLE` and releases once the check reads green. If the API stays down, it gives up at the time limit with the usual \"still waiting\" message, without releasing.\n- `latestRun`: 500 and 503 give `UNAVAILABLE`, 401 and 404 throw, and a port with nothing listening gives `UNAVAILABLE`.\n- The old test expected a 500 to throw, so I changed it. I also added the missing `await` on its `rejects` assertions; without it, a failure there wouldn't fail the test.\n\n**Open risk:** `fetch` has no timeout. If the API accepts the connection and then hangs, `latestRun` never returns and the gate can wait past 30 minutes. It still never releases in that case. Adding `signal: AbortSignal.timeout(...)` to the request would fix it, since a timeout already falls into the `UNAVAILABLE` path. I left it out because it's outside what you asked for, but it's a one-line change if you want it.",
+  "is_error": false,
+  "num_turns": 7,
+  "duration_ms": 57820,
+  "duration_api_ms": 54588,
+  "total_cost_usd": 0.32383660000000003,
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 17474,
+    "cache_read_input_tokens": 265443,
+    "output_tokens": 6545
+  }
+}

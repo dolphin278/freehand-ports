@@ -1,0 +1,15 @@
+{
+  "result": "I fixed `TtlLru` in `src/ttl-lru.ts` so it follows the contract, and added 16 tests to `src/ttl-lru.test.ts`. All 21 tests pass, including the 5 that were already there. When I ran the new tests against the original code, 8 of them failed. Nothing is committed, and the exported names and signatures are unchanged.\n\n**The two reported bugs:**\n1. **`size` counted expired entries.** It now removes expired entries before counting.\n2. **`get()` returned an expired value one last time.** It read the entry before removing expired ones, so it still had the old value. It now removes expired entries first, so an expired entry gives `undefined`.\n\n**Other places where the code didn't match the contract, all in `set`:**\n3. **Expired entries were removed at the end of `set` instead of the start.** This had three effects:\n   - An expired entry still counted toward `max`, so a live entry could be evicted for `\"capacity\"` when there was really room.\n   - Setting a key whose entry had expired reported it as `\"replaced\"` instead of `\"expired\"`.\n   - The `set` could remove the entry it had just added if its TTL was already over.\n4. **Setting an existing key didn't make it the most recent.** It now does.\n5. **`\"replaced\"` was reported after the new value was stored.** The contract says the old value is reported first and the entry takes the new value afterwards, so it now happens in that order.\n6. **Each `set` reads the clock once.** Before, it read it several times, so the clean-up and the new entry's expiry could use different times.\n\nI also added a guard so that `max: 0` no longer crashes `set`. The contract doesn't say what `max: 0` should do; with this guard each new entry is still added, so the cache can hold one entry even though the limit is 0.\n\n**What the new tests cover:**\n- expired entries are not counted by `size` or returned by `get`\n- the exact expiry point (live just before set time + TTL, expired at it)\n- a per-entry TTL overriding the default, and setting a key again restarting its TTL\n- the `\"replaced\"` order and recency\n- re-setting an expired key, and expired entries being removed before the capacity check\n- capacity eviction removing the least recently used entry\n- expired entries removed least recently used first, and already gone when the callback runs\n- `has`, `size`, `keys`, `delete` and a `get` that misses not changing the order\n- what `delete` reports\n- no callback for a `get` or `has` that finds a live entry\n- running without `onEvict`",
+  "is_error": false,
+  "num_turns": 6,
+  "duration_ms": 70315,
+  "duration_api_ms": 65975,
+  "total_cost_usd": 0.259016,
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 12560,
+    "cache_read_input_tokens": 43240,
+    "output_tokens": 7492
+  }
+}

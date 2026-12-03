@@ -1,0 +1,39 @@
+diff --git a/scripts/pre-commit b/scripts/pre-commit
+index d8e9540..d13dbd5 100755
+--- a/scripts/pre-commit
++++ b/scripts/pre-commit
+@@ -4,4 +4,7 @@
+ set -eu
+ mapfile -t tests < <(git diff --cached --name-only --diff-filter=ACM | grep -E '\.test\.ts$' || true)
+ [ ${#tests[@]} -eq 0 ] && exit 0
++# The tests build throwaway repos; don't let them inherit this repository's location.
++# (Each test file also imports test/isolate-git-env.ts, which does the same inside the test process.)
++unset $(git rev-parse --local-env-vars)
+ bun test "${tests[@]}"
+diff --git a/src/changelog.test.ts b/src/changelog.test.ts
+index 258e973..b4c100f 100644
+--- a/src/changelog.test.ts
++++ b/src/changelog.test.ts
+@@ -1,3 +1,4 @@
++import "../test/isolate-git-env.ts";
+ import { afterEach, expect, test } from "bun:test";
+ import { execFileSync } from "node:child_process";
+ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+diff --git a/src/queue/merge.test.ts b/src/queue/merge.test.ts
+index f152e26..32627ef 100644
+--- a/src/queue/merge.test.ts
++++ b/src/queue/merge.test.ts
+@@ -1,3 +1,4 @@
++import "../../test/isolate-git-env.ts";
+ import { afterEach, expect, test } from "bun:test";
+ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+diff --git a/src/release.test.ts b/src/release.test.ts
+index 193ea7a..1359679 100644
+--- a/src/release.test.ts
++++ b/src/release.test.ts
+@@ -1,3 +1,4 @@
++import "../test/isolate-git-env.ts";
+ import { afterEach, expect, test } from "bun:test";
+ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";

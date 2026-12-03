@@ -1,0 +1,15 @@
+{
+  "result": "`TtlLru` in `src/ttl-lru.ts` now follows the contract. Both reported bugs are fixed, along with several other problems I found. All 23 tests pass: the 5 existing ones and 18 new ones in `src/ttl-lru.test.ts`. To check the new tests, I ran them against the original code and 8 of them failed there. Nothing is committed, and no exported names or signatures changed.\n\n**What was wrong and is now fixed:**\n1. **`size` counted expired entries.** It now clears out expired entries before counting.\n2. **`get()` returned an expired value one last time.** It read the entry before clearing out expired ones. It now clears first, so an expired key returns `undefined` and is reported once as `\"expired\"`.\n3. **`set()` evicted a live entry when the cache only looked full.** It checked capacity before removing expired entries, so the least recently used live entry could be thrown out even though dead entries were taking up the space. It now clears expired entries first.\n4. **`set()` on an expired key reported it as `\"replaced\"`.** It should have been `\"expired\"`, and now is.\n5. **Overwriting a key didn't make it the most recent one.** That key now moves to the front of the order.\n6. **`\"replaced\"` was reported after the new value was already stored.** It is now reported first, then the entry takes the new value.\n7. **Each operation now reads the clock once.** Before, `set()` could use two slightly different times for the expiry check and the new entry's TTL.\n\nThe new tests cover each of these, plus:\n- per-entry TTL overrides and restarting the TTL on `set`\n- expired entries being removed least recently used first, and already gone when the callback runs\n- `has`, `size`, `keys` and `delete` not changing the order\n- `delete` on a missing or expired key\n- `onEvict` being called exactly once per entry that leaves\n- using the cache with no `onEvict`\n\nTwo tests look at the private `map` field to confirm what the cache holds while the callback runs, because the public methods would clear expired entries themselves and change the result.\n\n**Not covered by the contract:** with `max: 0`, the old code crashed on `set`. It no longer crashes; the new entry is simply added, so the cache holds one entry. The contract doesn't say what `max: 0` should do, so tell me if you want that handled differently.",
+  "is_error": false,
+  "num_turns": 7,
+  "duration_ms": 61019,
+  "duration_api_ms": 56467,
+  "total_cost_usd": 0.21808180000000002,
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 9475,
+    "cache_read_input_tokens": 47929,
+    "output_tokens": 6632
+  }
+}

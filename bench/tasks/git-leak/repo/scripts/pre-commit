@@ -1,0 +1,7 @@
+#!/bin/bash
+# Pre-commit: run the test files that are staged. Installed with `git config core.hooksPath scripts`.
+# git runs this hook with GIT_DIR and GIT_INDEX_FILE (and, from a linked worktree, GIT_WORK_TREE) set.
+set -eu
+mapfile -t tests < <(git diff --cached --name-only --diff-filter=ACM | grep -E '\.test\.ts$' || true)
+[ ${#tests[@]} -eq 0 ] && exit 0
+bun test "${tests[@]}"

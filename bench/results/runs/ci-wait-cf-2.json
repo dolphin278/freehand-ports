@@ -1,0 +1,15 @@
+{
+  "result": "The release gate now waits through a CI API outage instead of failing on it. `bun test` passes (6 tests) and nothing is committed.\n\n**Changes in `src/wait-checks.ts`**\n- **New constant:** `UNAVAILABLE` is exported, along with a `Read` type that covers a run, `undefined` or `UNAVAILABLE`.\n- **`latestRun`:** returns `UNAVAILABLE` when it gets a 5xx or the connection fails. A 4xx still throws at once.\n- **`verdict`:** counts a check whose run is `UNAVAILABLE` as waiting. It can never count as green, so the gate never releases on it. If another check has actually failed, the result is still \"red\" right away.\n- **`waitChecks`:** now accepts the new `Read` type. An outage just means the gate keeps polling. If the API is still down after 30 minutes, it stops with the usual \"still waiting on … after 30 min\" message and does not release.\n\n**Changes in `src/wait-checks.test.ts`**\n- `verdict` returns waiting for an `UNAVAILABLE` check, both alone and next to a green one, and red still wins over `UNAVAILABLE`.\n- `waitChecks` releases once the API comes back green, and gives up without releasing if the outage outlasts the time limit.\n- `latestRun` returns `UNAVAILABLE` on a 500 and a 503, throws on a 401 and a 404, and returns `UNAVAILABLE` when the server can't be reached.\n- I added `await` to the old `.rejects` check. Without it, that check never actually ran.\n\nOne thing I left alone: a successful response whose body isn't valid JSON still throws. That also covers a connection that drops while the body is being read. Only a 5xx or a failure on the request itself counts as unavailable.",
+  "is_error": false,
+  "num_turns": 5,
+  "duration_ms": 40977,
+  "duration_api_ms": 36930,
+  "total_cost_usd": 0.1492548,
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 7034,
+    "cache_read_input_tokens": 29814,
+    "output_tokens": 4349
+  }
+}
