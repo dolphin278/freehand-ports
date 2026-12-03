@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | [`claude/claude-freehand`](claude/claude-freehand) | Claude Code | benchmarked below |
 
-**claude-freehand** is Claude Code with its default system prompt and toolset swapped for Freehand's: a ~200-word prompt, one Bash tool, and a cost meter after every call. A wrapper script, not a fork. On six bug-fix tasks with Claude Opus 5.5, both setups passed all 18 scored trials, and claude-freehand cost **44% less**. Wall time was 24% lower in total, but noisy: per task it ranged from −31% to +3%. One crashed run per arm was rerun; see Results.
+**claude-freehand** is Claude Code with its default system prompt and toolset swapped for Freehand's: a ~200-word prompt, one Bash tool, and a cost meter after every call. A wrapper script, not a fork. On six bug-fix tasks with Claude Opus 5.5, claude-freehand fixed every bug that default Claude Code fixed (all of them, judged by hidden tests, in every scored run) and cost **44% less**. Wall time was 24% lower in total, but noisy: per task it ranged from −31% to +3%. One crashed run per arm was rerun; see Results.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/cost.dark.svg">
