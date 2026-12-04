@@ -59,7 +59,20 @@ Freehand lets the model edit its own conversation; Claude Code has no such featu
 - **Edits apply at the next segment.** The model keeps seeing the old text until then; the footer lists the edits that were applied.
 - **Never malformed.** Every write is validated first (JSONL parses, parent chain intact, first message from the user, no blank text, each `tool_use` paired with its `tool_result`, signed thinking blocks untouched) and is atomic and backed up; a refused edit changes nothing. Tool calls and their results are deleted together. Messages after the latest `[harness]` line cannot be deleted or inserted into. The runner re-validates the file after every segment and keeps a snapshot.
 - **Cost accounting.** The footer comes from Claude Code's own per-segment results, not from the transcript, because deleting history would otherwise make a transcript-based meter under-count. The `PostToolUse` meter hook is not used.
-- **Tested:** `python3 claude/memory/test_memory.py` (18 offline checks). Run with Claude Opus 5.5 once on `lru-ttl` (`bench/run.sh lru-ttl cm 1`): it passed the hidden grader in 6 segments without editing its memory, at $0.65 (this arm is not benchmarked; one trial is no basis for a cost comparison, and `claude-freehand` averaged $0.24 on this task). A Haiku run that deleted a tool exchange from its own history, and edits that changed what a resumed model answered (replace, insert, delete, summarize), were checked end to end.
+- **Tested:** `python3 claude/memory/test_memory.py` (18 offline checks). Edits that changed what a resumed model answered (replace, insert, delete, summarize), and a model deleting a tool exchange from its own history, were checked end to end with real runs.
+- **Benchmark** (Claude Code 2.1.336, Opus 5.5, `--effort high`, 2026-12-04, 3 trials per task, 3 trials ran side by side; `bench/run.sh <task> cm <n>`, table by `bench/compare_cm.py`). cb and cf are the published runs above, from 2026-12-03 on 2.1.335:
+
+| task | pass cb / cf / cm | cost cb → cf → cm | time cb → cf → cm |
+| --- | --- | --- | --- |
+| ci-wait | 3/3 / 3/3 / 3/3 | $0.37 → $0.16 → $0.15 | 53 s → 41 s → 43 s |
+| csv-parse | 3/3 / 3/3 / 3/3 | $0.29 → $0.18 → $0.18 | 57 s → 51 s → 52 s |
+| flaky-suite | 3/3 / 3/3 / 3/3 | $0.43 → $0.28 → $0.23 | 90 s → 85 s → 63 s |
+| git-leak | 3/3 / 3/3 / 3/3 | $0.99 → $0.54 → $0.47 | 251 s → 173 s → 161 s |
+| lru-ttl | 3/3 / 3/3 / 3/3 | $0.34 → $0.24 → $0.17 | 64 s → 66 s → 52 s |
+| rate-limit | 3/3 / 3/3 / 3/3 | $0.75 → $0.38 → $0.34 | 309 s → 213 s → 579 s |
+| **total** | | **$3.17** → **$1.78** → **$1.54** | **824 s** → **630 s** → **950 s** |
+
+  **18/18 trials passed the hidden graders, all with every segment's session file valid. The model never called a `memory_*` tool in any of the 18 trials**, so this shows the runner and its overhead, not that editing history helps. Cost is in the same range as `claude-freehand` (−13% in total, with 3 trials per cell; I would not read it as a saving, and I do not know why it is lower). Total time is +51%, all from `rate-limit`: in 2 of 3 trials the model wrote a manual-clock test that never terminated, and Claude Code's headless Bash timeout let `bun test` spin for about 12 minutes (measured: 724 s for a deliberate hang, identical through a file or a pipe, so not specific to the runner). The third trial took 103 s. A same-day `claude-freehand` run of `rate-limit` ×3 took 220–247 s without a stall, so whether this arm makes that more likely is not settled by 5 vs 3 trials. Cost is Claude Code's own total (`total_cost_usd` is a running total across resumed segments; the runner reports the last value, not a sum).
 - **Known issues.** `--max-turns` is a hidden Claude Code flag (works in 2.1.336, absent from `--help`). With Opus 5.5, an earlier, shorter wording of the tool descriptions made Anthropic's input safeguard flag the first message ("looks like a request for Claude's internal reasoning"); the descriptions here are the version that was not flagged. The tools list and edit the visible conversation only; thinking blocks are never shown or editable. If you see that error, it is the safeguard, not the runner. Needs `python3` besides `claude`.
 
 ## Benchmark

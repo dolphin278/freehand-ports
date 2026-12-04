@@ -38,7 +38,7 @@ case "$arm" in
       --output-format json < /dev/null > "$out/$id.out" 2> "$out/$id.err") ;;
   cm)
     (cd "$dir" && "$BENCH/../claude/claude-freehand-memory" -p "$prompt" --model claude-opus-5-5 --effort high \
-      --log-dir "$out/$id.segments" < /dev/null > "$out/$id.out" 2> "$out/$id.err") ;;
+      < /dev/null > "$out/$id.out" 2> "$out/$id.err") ;;
   xb|xf)
     stock=(); [ "$arm" = xb ] && stock=(--stock)
     (cd "$dir" && FREEHAND_CODEX_HOME="$dir.codex" FREEHAND_PRICES=8,0.4,40 "$BENCH/../codex/codex-freehand" ${stock[@]+"${stock[@]}"} exec --json \

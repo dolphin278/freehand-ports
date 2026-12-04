@@ -70,12 +70,14 @@ seen_ids, seen_edits = set(), set()
 message, final = opts.task, None
 for seg in range(1, opts.max_segments + 1):
     d = run_segment(message, seg == 1)
-    u = d.get("usage") or {}
-    tot["in"] += u.get("input_tokens") or 0
-    tot["cached"] += u.get("cache_read_input_tokens") or 0
-    tot["write"] += u.get("cache_creation_input_tokens") or 0
-    tot["out"] += u.get("output_tokens") or 0
-    tot["cost"] += d.get("total_cost_usd") or 0.0
+    # Claude Code restores its cost counters from the session file on resume, so total_cost_usd and modelUsage are
+    # running totals for the whole session: take the latest, never add segments up. (`usage` is the last call only.)
+    mu = d.get("modelUsage") or {}
+    tot["in"] = sum((m.get("inputTokens") or 0) + (m.get("cacheReadInputTokens") or 0) + (m.get("cacheCreationInputTokens") or 0) for m in mu.values())
+    tot["cached"] = sum(m.get("cacheReadInputTokens") or 0 for m in mu.values())
+    tot["write"] = sum(m.get("cacheCreationInputTokens") or 0 for m in mu.values())
+    tot["out"] = sum(m.get("outputTokens") or 0 for m in mu.values())
+    tot["cost"] = d.get("total_cost_usd") or tot["cost"]
     # The runner's chance to read the updated session file.
     path = M.find_transcript(sid)
     t = M.Transcript(path.read_text(encoding="utf-8"))
@@ -84,6 +86,7 @@ for seg in range(1, opts.max_segments + 1):
         log(f"[runner] WARNING session file does not validate after segment {seg}:\n  - " + "\n  - ".join(problems[:5]))
     if logdir:
         (logdir / f"segment-{seg:03d}.jsonl").write_text(t.dumps())
+        (logdir / f"segment-{seg:03d}.result.json").write_text(json.dumps(d, indent=1))
     for l in t.lines:
         m = l.obj.get("message") or {}
         if l.obj.get("type") == "assistant" and m.get("id") and not str(m["id"]).startswith("msg_mem"):
@@ -94,7 +97,7 @@ for seg in range(1, opts.max_segments + 1):
         if f.name not in seen_edits:
             seen_edits.add(f.name)
             edits.append(json.loads(f.read_text()).get("op", "edit"))
-    footer = (f"[harness] segment {seg} | turn {len(seen_ids)} | context {last_context(t)} tokens | total in {tot['in'] + tot['cached'] + tot['write']} "
+    footer = (f"[harness] segment {seg} | turn {len(seen_ids)} | context {last_context(t)} tokens | total in {tot['in']} "
               f"(cached {tot['cached']}) out {tot['out']} | ${tot['cost']:.2f} | {(time.time() - start) / 60:.1f} min elapsed")
     if edits:
         footer += " | memory edits applied: " + "; ".join(edits)
@@ -111,6 +114,6 @@ else:
 
 print(json.dumps({"type": "result", "subtype": final.get("subtype"), "is_error": bool(final.get("is_error")), "result": final.get("result"),
                   "num_turns": len(seen_ids), "segments": seg, "total_cost_usd": tot["cost"], "session_id": sid,
-                  "usage": {"input_tokens": tot["in"], "cache_read_input_tokens": tot["cached"],
+                  "usage": {"input_tokens": tot["in"] - tot["cached"] - tot["write"], "cache_read_input_tokens": tot["cached"],
                             "cache_creation_input_tokens": tot["write"], "output_tokens": tot["out"]}}))
 sys.exit(1 if final.get("is_error") else 0)

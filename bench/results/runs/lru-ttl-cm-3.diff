@@ -1,0 +1,238 @@
+diff --git a/src/ttl-lru.test.ts b/src/ttl-lru.test.ts
+index d2b0b88..df32004 100644
+--- a/src/ttl-lru.test.ts
++++ b/src/ttl-lru.test.ts
+@@ -51,3 +51,168 @@ test("delete reports whether the key was present", () => {
+   expect(cache.delete("a")).toBe(true);
+   expect(cache.delete("a")).toBe(false);
+ });
++
++type Ev = [string, number, string];
++
++function makeWithEvents(max = 3, ttlMs = 100) {
++  const clock = { t: 1000 };
++  const events: Ev[] = [];
++  const cache = new TtlLru<string, number>({
++    max,
++    ttlMs,
++    now: () => clock.t,
++    onEvict: (k, v, r) => events.push([k, v, r]),
++  });
++  return { cache, clock, events };
++}
++
++test("size does not count expired entries", () => {
++  const { cache, clock, events } = makeWithEvents(3, 100);
++  cache.set("a", 1);
++  cache.set("b", 2, 200);
++  clock.t += 100;
++  expect(cache.size).toBe(1);
++  expect(events).toEqual([["a", 1, "expired"]]);
++});
++
++test("get on an expired entry returns undefined and reports expiry once", () => {
++  const { cache, clock, events } = makeWithEvents(3, 100);
++  cache.set("a", 1);
++  clock.t += 100;
++  expect(cache.get("a")).toBeUndefined();
++  expect(cache.get("a")).toBeUndefined();
++  expect(events).toEqual([["a", 1, "expired"]]);
++});
++
++test("entry is live until exactly t + ttl", () => {
++  const { cache, clock } = makeWithEvents(3, 100);
++  cache.set("a", 1);
++  clock.t += 99;
++  expect(cache.get("a")).toBe(1);
++  clock.t += 1;
++  expect(cache.get("a")).toBeUndefined();
++});
++
++test("sweep removes expired entries LRU-first, and they are gone during callbacks", () => {
++  const clock = { t: 0 };
++  const seen: [string, number, string, number, boolean][] = [];
++  const cache: TtlLru<string, number> = new TtlLru<string, number>({
++    max: 5,
++    ttlMs: 100,
++    now: () => clock.t,
++    onEvict: (k, v, r) => seen.push([k, v, r, (cache as any).map.size, (cache as any).map.has(k)]),
++  });
++  cache.set("a", 1);
++  cache.set("b", 2);
++  cache.set("c", 3, 500);
++  cache.get("a"); // order LRU->MRU: b, c, a
++  clock.t = 100;
++  expect(cache.keys()).toEqual(["c"]);
++  expect(seen).toEqual([
++    ["b", 2, "expired", 1, false],
++    ["a", 1, "expired", 1, false],
++  ]);
++});
++
++test("set sweeps expired entries before checking capacity", () => {
++  const { cache, clock, events } = makeWithEvents(2, 100);
++  cache.set("a", 1);
++  cache.set("b", 2, 500);
++  clock.t += 100;
++  cache.set("c", 3);
++  expect(events).toEqual([["a", 1, "expired"]]);
++  expect(cache.keys()).toEqual(["c", "b"]);
++});
++
++test("set on an expired key reports expired, not replaced", () => {
++  const { cache, clock, events } = makeWithEvents(3, 100);
++  cache.set("a", 1);
++  clock.t += 100;
++  cache.set("a", 2);
++  expect(events).toEqual([["a", 1, "expired"]]);
++  expect(cache.get("a")).toBe(2);
++});
++
++test("capacity eviction reports the least recently used entry", () => {
++  const { cache, events } = makeWithEvents(2, 100);
++  cache.set("a", 1);
++  cache.set("b", 2);
++  cache.get("a");
++  cache.set("c", 3);
++  expect(events).toEqual([["b", 2, "capacity"]]);
++  expect(cache.keys()).toEqual(["c", "a"]);
++});
++
++test("replacing a live key reports the old value, moves it to most recent and restarts its ttl", () => {
++  const { cache, clock, events } = makeWithEvents(3, 100);
++  cache.set("a", 1);
++  cache.set("b", 2);
++  clock.t += 50;
++  cache.set("a", 10, 300);
++  expect(events).toEqual([["a", 1, "replaced"]]);
++  expect(cache.keys()).toEqual(["a", "b"]);
++  clock.t += 299;
++  expect(cache.keys()).toEqual(["a"]);
++  expect(cache.get("a")).toBe(10);
++  clock.t += 1;
++  expect(cache.has("a")).toBe(false);
++  expect(events).toEqual([
++    ["a", 1, "replaced"],
++    ["b", 2, "expired"],
++    ["a", 10, "expired"],
++  ]);
++});
++
++test("replacing a key when full does not evict another entry", () => {
++  const { cache, events } = makeWithEvents(2, 100);
++  cache.set("a", 1);
++  cache.set("b", 2);
++  cache.set("a", 3);
++  expect(events).toEqual([["a", 1, "replaced"]]);
++  expect(cache.keys()).toEqual(["a", "b"]);
++});
++
++test("replacing a key uses the default ttl when none given", () => {
++  const { cache, clock } = makeWithEvents(3, 100);
++  cache.set("a", 1, 1000);
++  cache.set("a", 2);
++  clock.t += 100;
++  expect(cache.has("a")).toBe(false);
++});
++
++test("has, size, keys and delete do not change recency", () => {
++  const { cache, events } = makeWithEvents(3, 100);
++  cache.set("a", 1);
++  cache.set("b", 2);
++  cache.set("c", 3);
++  expect(cache.has("a")).toBe(true);
++  expect(cache.size).toBe(3);
++  expect(cache.keys()).toEqual(["c", "b", "a"]);
++  expect(cache.delete("zz")).toBe(false);
++  cache.set("d", 4);
++  expect(events).toEqual([["a", 1, "capacity"]]);
++});
++
++test("get on a live entry makes it most recent and reports nothing", () => {
++  const { cache, events } = makeWithEvents(3, 100);
++  cache.set("a", 1);
++  cache.set("b", 2);
++  expect(cache.get("a")).toBe(1);
++  expect(cache.has("a")).toBe(true);
++  expect(cache.keys()).toEqual(["a", "b"]);
++  expect(events).toEqual([]);
++});
++
++test("delete reports deleted for live keys and nothing for expired or missing ones", () => {
++  const { cache, clock, events } = makeWithEvents(3, 100);
++  cache.set("a", 1);
++  cache.set("b", 2, 50);
++  expect(cache.delete("a")).toBe(true);
++  clock.t += 50;
++  expect(cache.delete("b")).toBe(false);
++  expect(cache.delete("c")).toBe(false);
++  expect(events).toEqual([
++    ["a", 1, "deleted"],
++    ["b", 2, "expired"],
++  ]);
++});
+diff --git a/src/ttl-lru.ts b/src/ttl-lru.ts
+index b062960..3349463 100644
+--- a/src/ttl-lru.ts
++++ b/src/ttl-lru.ts
+@@ -36,33 +36,30 @@ export class TtlLru<K, V> {
+   }
+ 
+   get size(): number {
++    this.sweep();
+     return this.map.size;
+   }
+ 
+   get(key: K): V | undefined {
+-    const entry = this.map.get(key);
+     this.sweep();
++    const entry = this.map.get(key);
+     if (entry === undefined) return undefined;
+-    if (this.map.has(key)) this.touch(key, entry);
++    this.touch(key, entry);
+     return entry.value;
+   }
+ 
+   set(key: K, value: V, ttlMs: number = this.ttlMs): void {
++    const now = this.sweep();
+     const old = this.map.get(key);
+     if (old !== undefined) {
+-      const previous = old.value;
+-      old.value = value;
+-      old.expiresAt = this.now() + ttlMs;
+-      this.onEvict?.(key, previous, "replaced");
+-    } else {
+-      if (this.map.size >= this.max) {
+-        const [oldestKey, oldest] = this.map.entries().next().value!;
+-        this.map.delete(oldestKey);
+-        this.onEvict?.(oldestKey, oldest.value, "capacity");
+-      }
+-      this.map.set(key, { value, expiresAt: this.now() + ttlMs });
++      this.onEvict?.(key, old.value, "replaced");
++      this.map.delete(key);
++    } else if (this.map.size > 0 && this.map.size >= this.max) {
++      const [oldestKey, oldest] = this.map.entries().next().value!;
++      this.map.delete(oldestKey);
++      this.onEvict?.(oldestKey, oldest.value, "capacity");
+     }
+-    this.sweep();
++    this.map.set(key, { value, expiresAt: now + ttlMs });
+   }
+ 
+   has(key: K): boolean {
+@@ -91,7 +88,7 @@ export class TtlLru<K, V> {
+   }
+ 
+   /** Remove every expired entry, least recently used first. */
+-  private sweep(): void {
++  private sweep(): number {
+     const now = this.now();
+     const gone: [K, V][] = [];
+     for (const [key, entry] of this.map) {
+@@ -99,5 +96,6 @@ export class TtlLru<K, V> {
+     }
+     for (const [key] of gone) this.map.delete(key);
+     for (const [key, value] of gone) this.onEvict?.(key, value, "expired");
++    return now;
+   }
+ }

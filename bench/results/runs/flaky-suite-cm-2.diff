@@ -1,0 +1,205 @@
+diff --git a/src/due-date.test.ts b/src/due-date.test.ts
+index 0f7f828..7a632fd 100644
+--- a/src/due-date.test.ts
++++ b/src/due-date.test.ts
+@@ -33,3 +33,17 @@ test("an invoice is not overdue on its due date", () => {
+ test("an invoice is overdue the day after its due date", () => {
+   expect(isOverdue("2025-02-14", Date.UTC(2025, 1, 15, 0, 1))).toBe(true);
+ });
++
++test("dates are UTC calendar dates near the edges of the day", () => {
++  // Midnight-adjacent instants that land on another local date in far-off time zones.
++  expect(dueDate(Date.UTC(2025, 2, 30, 0, 0), 0)).toBe("2025-03-30");
++  expect(dueDate(Date.UTC(2025, 2, 30, 23, 59, 59, 999), 0)).toBe("2025-03-30");
++  expect(dueDate(Date.UTC(2025, 9, 26, 1), 1)).toBe("2025-10-27");
++  expect(isOverdue("2025-02-14", Date.UTC(2025, 1, 14, 0, 0))).toBe(false);
++  expect(isOverdue("2025-02-14", Date.UTC(2025, 1, 15, 0, 0))).toBe(true);
++});
++
++test("adds days across DST transitions", () => {
++  expect(dueDate(Date.UTC(2025, 2, 1, 12), 30)).toBe("2025-03-31");
++  expect(dueDate(Date.UTC(2025, 9, 15, 12), 30)).toBe("2025-11-14");
++});
+diff --git a/src/due-date.ts b/src/due-date.ts
+index 8ab3358..447e75f 100644
+--- a/src/due-date.ts
++++ b/src/due-date.ts
+@@ -4,15 +4,18 @@ import { loadSettings } from "./settings.ts";
+ 
+ const pad = (n: number): string => String(n).padStart(2, "0");
+ 
++const MS_PER_DAY = 86_400_000;
++
++/** The UTC calendar date of an instant; the machine's time zone never matters. */
+ function calendarDate(date: Date): string {
+-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
++  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+ }
+ 
+ /** The date an invoice issued at `issuedAt` falls due, `termsDays` days after the issue date (default: the configured net days). */
+ export function dueDate(issuedAt: number, termsDays: number = loadSettings().netDays): string {
+-  const due = new Date(issuedAt);
+-  due.setDate(due.getDate() + termsDays);
+-  return calendarDate(due);
++  // Midnight UTC of the issue date, then whole days (UTC has no DST, so every day is 24h).
++  const issueDay = Math.floor(issuedAt / MS_PER_DAY);
++  return calendarDate(new Date((issueDay + termsDays) * MS_PER_DAY));
+ }
+ 
+ /** An invoice is overdue once today's date is after its due date; on the due date itself it is not. */
+diff --git a/src/numbering.ts b/src/numbering.ts
+index de98eca..019a63a 100644
+--- a/src/numbering.ts
++++ b/src/numbering.ts
+@@ -3,10 +3,18 @@ export function formatInvoiceNumber(sequence: number): string {
+   return `INV-${String(sequence).padStart(4, "0")}`;
+ }
+ 
+-let sequence = 0;
++/** A numbering sequence of its own: INV-0001, then INV-0002, and so on. Each counter is independent. */
++export function createInvoiceCounter(): () => string {
++  let sequence = 0;
++  return () => {
++    sequence += 1;
++    return formatInvoiceNumber(sequence);
++  };
++}
+ 
+-/** The next invoice number: INV-0001, then INV-0002, and so on. */
+-export function nextInvoiceNumber(): string {
+-  sequence += 1;
+-  return formatInvoiceNumber(sequence);
++/** Orders invoice numbers by their sequence (so INV-9999 comes before INV-10000). */
++export function compareInvoiceNumbers(a: string, b: string): number {
++  const seq = (n: string) => Number(n.replace(/^INV-/, ""));
++  const d = seq(a) - seq(b);
++  return d !== 0 && !Number.isNaN(d) ? d : a < b ? -1 : a > b ? 1 : 0;
+ }
+diff --git a/src/repository.test.ts b/src/repository.test.ts
+index b1ead39..7669f7d 100644
+--- a/src/repository.test.ts
++++ b/src/repository.test.ts
+@@ -43,3 +43,21 @@ test("reports invoices past due", () => {
+   add(repo, "B", 30);
+   expect(repo.overdue(Date.UTC(2025, 1, 1, 12))).toEqual([late]);
+ });
++
++test("each repository numbers its invoices independently", () => {
++  const first = createRepository();
++  const second = createRepository();
++  expect(add(first, "A", 30).number).toBe("INV-0001");
++  expect(add(first, "A", 30).number).toBe("INV-0002");
++  expect(add(second, "B", 30).number).toBe("INV-0001");
++  expect(add(first, "A", 30).number).toBe("INV-0003");
++});
++
++test("ties on the due date are ordered by number beyond INV-9999", () => {
++  const repo = createRepository();
++  const all = Array.from({ length: 10_000 }, () => add(repo, "A", 30));
++  const sorted = repo.listByDueDate();
++  expect(sorted[9_998]?.number).toBe("INV-9999");
++  expect(sorted[9_999]?.number).toBe("INV-10000");
++  expect(sorted).toEqual(all);
++});
+diff --git a/src/repository.ts b/src/repository.ts
+index 475056d..df3c7fa 100644
+--- a/src/repository.ts
++++ b/src/repository.ts
+@@ -1,5 +1,5 @@
+ import { dueDate, isOverdue } from "./due-date.ts";
+-import { nextInvoiceNumber } from "./numbering.ts";
++import { compareInvoiceNumbers, createInvoiceCounter } from "./numbering.ts";
+ 
+ export interface InvoiceInput {
+   customer: string;
+@@ -32,6 +32,7 @@ export interface Repository {
+ 
+ export function createRepository(): Repository {
+   const invoices = new Map<string, Invoice>();
++  const nextInvoiceNumber = createInvoiceCounter();
+   return {
+     add(input) {
+       const invoice: Invoice = {
+@@ -48,7 +49,7 @@ export function createRepository(): Repository {
+     list: () => [...invoices.values()],
+     listByDueDate: () =>
+       [...invoices.values()].sort((a, b) =>
+-        a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : a.number < b.number ? -1 : a.number > b.number ? 1 : 0,
++        a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : compareInvoiceNumbers(a.number, b.number),
+       ),
+     overdue: (now) => [...invoices.values()].filter((invoice) => isOverdue(invoice.dueDate, now)),
+   };
+diff --git a/src/settings.test.ts b/src/settings.test.ts
+index 31eddb2..31c29db 100644
+--- a/src/settings.test.ts
++++ b/src/settings.test.ts
+@@ -1,8 +1,23 @@
+-import { expect, test } from "bun:test";
++import { afterEach, beforeEach, expect, test } from "bun:test";
+ import { dueDate } from "./due-date.ts";
+ import { formatMoney } from "./money.ts";
+ import { loadSettings } from "./settings.ts";
+ 
++// Calls without explicit settings read process.env; keep the INVOICE_* variables of the
++// machine running the tests out of it, and restore them afterwards.
++const VARS = ["INVOICE_CURRENCY", "INVOICE_NET_DAYS"] as const;
++let saved: Record<string, string | undefined> = {};
++beforeEach(() => {
++  saved = Object.fromEntries(VARS.map((name) => [name, process.env[name]]));
++  for (const name of VARS) delete process.env[name];
++});
++afterEach(() => {
++  for (const name of VARS) {
++    if (saved[name] === undefined) delete process.env[name];
++    else process.env[name] = saved[name];
++  }
++});
++
+ test("money and due dates follow the default settings", () => {
+   expect(formatMoney(1234)).toBe("$12.34");
+   expect(dueDate(Date.UTC(2025, 0, 15, 12))).toBe("2025-02-14");
+@@ -28,3 +43,23 @@ test("rejects invalid net days", () => {
+   expect(() => loadSettings({ INVOICE_NET_DAYS: "0" })).toThrow(RangeError);
+   expect(() => loadSettings({ INVOICE_NET_DAYS: "soon" })).toThrow(RangeError);
+ });
++
++test("money and due dates follow the configured settings", () => {
++  process.env.INVOICE_CURRENCY = "EUR";
++  process.env.INVOICE_NET_DAYS = "14";
++  expect(formatMoney(1234)).toBe("€12.34");
++  expect(dueDate(Date.UTC(2025, 0, 15, 12))).toBe("2025-01-29");
++});
++
++test("loading settings does not change what later loads return", () => {
++  loadSettings({ INVOICE_CURRENCY: "EUR", INVOICE_NET_DAYS: "14" });
++  expect(loadSettings({})).toEqual({ currency: "USD", netDays: 30 });
++});
++
++test("the returned settings belong to the caller", () => {
++  const settings = loadSettings({});
++  settings.currency = "GBP";
++  settings.netDays = 7;
++  expect(loadSettings({})).toEqual({ currency: "USD", netDays: 30 });
++  expect(loadSettings({})).not.toBe(loadSettings({}));
++});
+diff --git a/src/settings.ts b/src/settings.ts
+index beb9800..79a21e9 100644
+--- a/src/settings.ts
++++ b/src/settings.ts
+@@ -10,7 +10,7 @@ export interface Settings {
+ 
+ export type Env = Readonly<Record<string, string | undefined>>;
+ 
+-const defaults: Settings = { currency: "USD", netDays: 30 };
++const defaults: Readonly<Settings> = Object.freeze({ currency: "USD", netDays: 30 });
+ 
+ const CURRENCIES: readonly Currency[] = ["USD", "EUR", "GBP"];
+ 
+@@ -35,5 +35,6 @@ export function loadSettings(env: Env = process.env): Settings {
+     if (!Number.isInteger(parsed) || parsed <= 0) throw new RangeError(`invalid net days: ${netDays}`);
+     overrides.netDays = parsed;
+   }
+-  return Object.assign(defaults, overrides);
++  // A fresh object every call: the defaults are never mutated and the caller owns the result.
++  return { ...defaults, ...overrides };
+ }

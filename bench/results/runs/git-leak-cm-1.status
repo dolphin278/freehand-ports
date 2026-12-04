@@ -1,0 +1,7 @@
+ M scripts/pre-commit
+ M src/git.ts
+ M src/queue/merge.ts
+?? bunfig.toml
+?? src/git-env.ts
+?? src/hook-env.test.ts
+?? src/test-setup.ts
