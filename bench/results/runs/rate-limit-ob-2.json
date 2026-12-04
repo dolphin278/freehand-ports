@@ -1,0 +1,161 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1628,
+        "output": 189,
+        "reasoning": 37,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2031,
+        "output": 123,
+        "reasoning": 507,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1456,
+        "output": 477,
+        "reasoning": 10461,
+        "cache": {
+          "read": 7680,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 11154,
+        "output": 1446,
+        "reasoning": 8,
+        "cache": {
+          "read": 8960,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2408,
+        "output": 125,
+        "reasoning": 107,
+        "cache": {
+          "read": 19200,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1636,
+        "output": 120,
+        "reasoning": 220,
+        "cache": {
+          "read": 20480,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1484,
+        "output": 542,
+        "reasoning": 322,
+        "cache": {
+          "read": 21760,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1138,
+        "output": 1219,
+        "reasoning": 2699,
+        "cache": {
+          "read": 23040,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 5095,
+        "output": 119,
+        "reasoning": 10,
+        "cache": {
+          "read": 23040,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1459,
+        "output": 222,
+        "reasoning": 22,
+        "cache": {
+          "read": 26880,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 4314,
+        "output": 482,
+        "reasoning": 2938,
+        "cache": {
+          "read": 28160,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3964,
+        "output": 225,
+        "reasoning": 7,
+        "cache": {
+          "read": 32000,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 465,
+        "output": 172,
+        "reasoning": 132,
+        "cache": {
+          "read": 35840,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the throttle fix in `src/token-bucket.ts`:\n\n- Serialized `acquire()` calls through a FIFO queue, granting only affordable requests from the front.\n- Enforced the token budget using the injected clock, including after every sleep.\n- Added cancellation that removes waiters without consuming tokens and retargets waiting for the next caller.\n- Ignored stale, uncancellable sleeps after cancellation.\n- Added asynchronous `RangeError` rejection for oversized or invalid acquisitions.\n- Prevented `tryAcquire()` from bypassing queued callers.\n\nExpanded `src/token-bucket.test.ts` with deterministic coverage for the 50-request burst, refill deadlines, fairness, cancellation, oversized requests, and queue priority.\n\nValidation: `bun test` — **10 passed, 0 failed**. No commit created."
+}

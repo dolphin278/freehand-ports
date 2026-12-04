@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 225630,
+      "cached_input_tokens": 209792,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 4297,
+      "reasoning_output_tokens": 1903
+    }
+  ],
+  "result": "Fixed Git environment leakage in both the pre-commit hook and direct `bun test` runs. The hook uses its original index to find staged tests, then clears Git’s repository-local variables before launching Bun. All three Git fixture suites now run against their own temporary repositories.\n\nAll six tests passed normally, under a linked worktree’s hook environment, and through the hook itself. I verified that HEAD, refs, config, both indexes, and worktree files stayed unchanged. The new regression test failed when I disabled the fix in a disposable copy.\n\nNo commit was made."
+}

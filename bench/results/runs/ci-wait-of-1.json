@@ -1,0 +1,77 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1069,
+        "output": 178,
+        "reasoning": 61,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1666,
+        "output": 197,
+        "reasoning": 9,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2147,
+        "output": 121,
+        "reasoning": 421,
+        "cache": {
+          "read": 1280,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1522,
+        "output": 1651,
+        "reasoning": 2403,
+        "cache": {
+          "read": 2560,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 4410,
+        "output": 144,
+        "reasoning": 185,
+        "cache": {
+          "read": 3840,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 2931,
+        "output": 137,
+        "reasoning": 437,
+        "cache": {
+          "read": 7680,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the release-gate fix in `src/wait-checks.ts`:\n\n- Exported `UNAVAILABLE` as a unique sentinel.\n- `latestRun` returns `UNAVAILABLE` for HTTP 5xx responses and connection failures.\n- HTTP 4xx responses still throw immediately.\n- `verdict` and `waitChecks` treat `UNAVAILABLE` as waiting, never green or red.\n- Updated tests to cover 5xx, 4xx, connection failure, verdict behavior, and timeout while unavailable.\n\nValidation: `bun test` passes — **3 tests, 15 assertions**. No commit created."
+}

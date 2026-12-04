@@ -1,0 +1,65 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1589,
+        "output": 249,
+        "reasoning": 44,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1712,
+        "output": 171,
+        "reasoning": 13,
+        "cache": {
+          "read": 1280,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1200,
+        "output": 2622,
+        "reasoning": 4297,
+        "cache": {
+          "read": 2560,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 8233,
+        "output": 179,
+        "reasoning": 77,
+        "cache": {
+          "read": 2560,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 2417,
+        "output": 189,
+        "reasoning": 2461,
+        "cache": {
+          "read": 10240,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the TTL/LRU contract fixes in `src/ttl-lru.ts`:\n\n- `size` now sweeps expired entries before counting.\n- `get()` sweeps before lookup, so stale values are never returned.\n- `set()` now sweeps first, correctly handles expired replacements and capacity, refreshes TTLs, and updates recency for existing keys.\n- Expiration callbacks remain LRU-ordered and run after expired entries are removed.\n- Removed the trailing `set()` sweep so expiration follows the specified operation ordering.\n\nAdded tests in `src/ttl-lru.test.ts` covering expiry boundaries, stale reads/counts, eviction reasons and ordering, replacement recency, TTL overrides, capacity after expiration, deletion, and non-mutating recency operations.\n\nValidation: **14 tests pass, 0 fail**. `git diff --check` passes. No commit created."
+}

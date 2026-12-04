@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 34724,
+      "cached_input_tokens": 28544,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2373,
+      "reasoning_output_tokens": 453
+    }
+  ],
+  "result": "Fixed `TtlLru` in `src/ttl-lru.ts`. Every public operation now sweeps expired entries first, so `size` counts only live entries and `get` never returns a stale value. Replacing a live key refreshes its TTL and promotes it to most recently used.\n\nAdded regression tests in `src/ttl-lru.test.ts` for expiry boundaries, sweep order, replacement, capacity eviction, and callbacks. All 15 tests pass with `bun test`. No commit was made."
+}

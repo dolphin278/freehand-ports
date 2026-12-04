@@ -3,7 +3,12 @@
 #   fh  FreeHand (Docker image `freehand-bench`, model calls through ./proxy.ts on :8787)
 #   cb  Claude Code, default prompt and tools, no user/project settings, no MCP
 #   cf  Claude Code via ../claude/claude-freehand
-# Every arm: Claude Opus 5.5, effort high. Appends one JSON line to results/results.jsonl.
+#   xb  Codex, default prompt and tools (../codex/codex-freehand --stock: same isolation, no user config)
+#   xf  Codex via ../codex/codex-freehand
+#   ob  OpenCode, default `build` agent (../opencode/opencode-stock: same isolation, no user config)
+#   of  OpenCode via ../opencode/opencode-freehand
+# Models: Claude arms Claude Opus 5.5, effort high; Codex arms gpt-6.2-astra, reasoning effort high;
+# OpenCode arms Kimi K3.1 Pro (OpenCode Go), default variant. Appends one JSON line to results/results.jsonl.
 set -u
 BENCH="$(cd "$(dirname "$0")" && pwd)"
 task="$1"; arm="$2"; n="$3"; id="$task-$arm-$n"
@@ -12,7 +17,7 @@ out="$BENCH/results/runs"; mkdir -p "$out"
 dir="$(mktemp -d)/$id"
 "$BENCH/prepare.sh" "$task" "$dir"
 prompt="$(cat "$BENCH/tasks/$task/TASK.md")"
-echo "$id" > "$BENCH/results/current-run"
+[ "$arm" = fh ] && echo "$id" > "$BENCH/results/current-run"   # read by proxy.ts, fh arm only
 start=$(date +%s)
 case "$arm" in
   fh)
@@ -29,25 +34,23 @@ case "$arm" in
   cf)
     (cd "$dir" && "$BENCH/../claude/claude-freehand" -p "$prompt" --model claude-opus-5-5 --effort high \
       --output-format json < /dev/null > "$out/$id.out" 2> "$out/$id.err") ;;
+  xb|xf)
+    stock=(); [ "$arm" = xb ] && stock=(--stock)
+    (cd "$dir" && FREEHAND_CODEX_HOME="$dir.codex" FREEHAND_PRICES=8,0.4,40 "$BENCH/../codex/codex-freehand" ${stock[@]+"${stock[@]}"} exec --json \
+      -m gpt-6.2-astra -c model_reasoning_effort='"high"' "$prompt" < /dev/null > "$out/$id.out" 2> "$out/$id.err") ;;
+  ob|of)
+    launcher=opencode-freehand; [ "$arm" = ob ] && launcher=opencode-stock
+    (cd "$dir" && FREEHAND_PRICE=2,0.2,2,10 "$BENCH/../opencode/$launcher" -m opencode-go/kimi-k3.1-pro --format json "$prompt" \
+      < /dev/null > "$out/$id.out" 2> "$out/$id.err") ;;
   *) echo "unknown arm $arm" >&2; exit 2 ;;
 esac
+rc=$?
 end=$(date +%s)
-: > "$BENCH/results/current-run"
+[ "$arm" = fh ] && : > "$BENCH/results/current-run"
 "$BENCH/tasks/$task/hidden/grade.sh" "$dir" > "$out/$id.grade" 2>&1
 pass=$?
-(cd "$dir" && git status --short > "$out/$id.status" && git diff > "$out/$id.diff")
-cost=$(python3 - "$out/$id.out" <<'EOF'
-import json, sys
-t = open(sys.argv[1]).read().strip().splitlines()
-try:
-    d = json.loads(t[-1])
-except Exception:
-    print("null"); sys.exit()
-if "usage" in d and "cost_usd" in d.get("usage", {}):   # FreeHand --json
-    u = d["usage"]; print(json.dumps({"cost": u["cost_usd"], "calls": u["model_calls"], "in": u["input_tokens"], "cached": u["cached_tokens"], "out": u["output_tokens"]}))
-else:                                                   # claude --output-format json
-    u = d.get("usage", {}); print(json.dumps({"cost": d.get("total_cost_usd"), "calls": d.get("num_turns"), "in": u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0) + u.get("cache_creation_input_tokens", 0), "cached": u.get("cache_read_input_tokens"), "out": u.get("output_tokens"), "error": d.get("is_error")}))
-EOF
-)
-line="{\"run\":\"$id\",\"task\":\"$task\",\"arm\":\"$arm\",\"secs\":$((end-start)),\"pass\":$([ $pass -eq 0 ] && echo true || echo false),\"usage\":$cost}"
+(cd "$dir" && git status --short > "$out/$id.status" && git add -A -N && git diff > "$out/$id.diff")   # -N: new files in the diff too
+cost=$(python3 "$BENCH/usage.py" "$arm" "$out/$id.out" "$dir.codex")
+rm -rf "$dir.codex"
+line="{\"run\":\"$id\",\"task\":\"$task\",\"arm\":\"$arm\",\"secs\":$((end-start)),\"exit\":$rc,\"pass\":$([ $pass -eq 0 ] && echo true || echo false),\"usage\":$cost}"
 echo "$line" | tee -a "$BENCH/results/results.jsonl"

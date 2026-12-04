@@ -1,0 +1,125 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 6798,
+        "output": 362,
+        "reasoning": 74,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1204,
+        "output": 321,
+        "reasoning": 8,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3438,
+        "output": 177,
+        "reasoning": 1385,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2514,
+        "output": 367,
+        "reasoning": 3133,
+        "cache": {
+          "read": 8960,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 4775,
+        "output": 1435,
+        "reasoning": 0,
+        "cache": {
+          "read": 10240,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2411,
+        "output": 120,
+        "reasoning": 7,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2222,
+        "output": 641,
+        "reasoning": 1055,
+        "cache": {
+          "read": 15360,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2678,
+        "output": 120,
+        "reasoning": 5,
+        "cache": {
+          "read": 16640,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 318,
+        "output": 224,
+        "reasoning": 40,
+        "cache": {
+          "read": 19200,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 2749,
+        "output": 175,
+        "reasoning": 1047,
+        "cache": {
+          "read": 19200,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the contract fixes in `src/ttl-lru.ts`:\n\n- `size` and `get()` now sweep expired entries before reading.\n- Expired entries can no longer be returned, counted, replaced, or used as capacity victims.\n- Replacing a live key now makes it most recently used.\n- Replacement restarts TTL correctly and reports the old value.\n- Expiry callbacks remain LRU-ordered and run after expired entries are removed.\n\nAdded regression and contract tests in `src/ttl-lru.test.ts`, including exact expiry boundaries, callback ordering, capacity behavior, TTL resets, and recency rules. The five bug-specific regressions were confirmed to fail before the fix.\n\nVerification: **14 tests pass, 0 failures (46 assertions)**. No exported APIs changed and no commit was created."
+}

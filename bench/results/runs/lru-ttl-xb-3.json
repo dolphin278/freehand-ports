@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 179763,
+      "cached_input_tokens": 169856,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 3942,
+      "reasoning_output_tokens": 1185
+    }
+  ],
+  "result": "Fixed `TtlLru` so every public operation sweeps expired entries first. At the TTL boundary, `get` returns `undefined` and `size` excludes the entry. Replacing a live key reports its old value, restarts its TTL, and makes it most recent.\n\nAdded regression tests for all six operations, eviction order, and callbacks that modify the cache. For `max: 0`, each write reports an immediate capacity eviction.\n\nAll 16 tests pass, including the five existing tests. The exported API is unchanged. The changes are uncommitted."
+}

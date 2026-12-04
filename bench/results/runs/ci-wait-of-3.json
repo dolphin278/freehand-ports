@@ -1,0 +1,89 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1067,
+        "output": 309,
+        "reasoning": 93,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3119,
+        "output": 254,
+        "reasoning": 66,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1185,
+        "output": 892,
+        "reasoning": 1501,
+        "cache": {
+          "read": 2560,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3703,
+        "output": 793,
+        "reasoning": 43,
+        "cache": {
+          "read": 2560,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2178,
+        "output": 862,
+        "reasoning": 464,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2339,
+        "output": 297,
+        "reasoning": 511,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 3965,
+        "output": 138,
+        "reasoning": 320,
+        "cache": {
+          "read": 7680,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the release-gate fix without committing.\n\n- Exported `UNAVAILABLE` from `src/wait-checks.ts`.\n- `latestRun` now returns `UNAVAILABLE` for HTTP 5xx responses and connection failures.\n- HTTP 4xx responses still throw immediately.\n- `verdict` and `waitChecks` treat `UNAVAILABLE` as waiting, preserving the existing time bound.\n- Updated `src/wait-checks.test.ts` to cover transient unavailability, HTTP 500, refused connections, and HTTP 404.\n\nVerification: `bun test` passes with **3 tests and 16 assertions**."
+}

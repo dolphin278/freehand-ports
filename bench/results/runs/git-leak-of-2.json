@@ -1,0 +1,197 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1074,
+        "output": 160,
+        "reasoning": 23,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1611,
+        "output": 221,
+        "reasoning": 5,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1427,
+        "output": 238,
+        "reasoning": 6,
+        "cache": {
+          "read": 1280,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1893,
+        "output": 164,
+        "reasoning": 291,
+        "cache": {
+          "read": 2560,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1203,
+        "output": 375,
+        "reasoning": 470,
+        "cache": {
+          "read": 3840,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2134,
+        "output": 375,
+        "reasoning": 19,
+        "cache": {
+          "read": 3840,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2003,
+        "output": 705,
+        "reasoning": 3663,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 5405,
+        "output": 221,
+        "reasoning": 7,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 827,
+        "output": 265,
+        "reasoning": 419,
+        "cache": {
+          "read": 11520,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1644,
+        "output": 448,
+        "reasoning": 385,
+        "cache": {
+          "read": 11520,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1320,
+        "output": 277,
+        "reasoning": 524,
+        "cache": {
+          "read": 12800,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 963,
+        "output": 253,
+        "reasoning": 32,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1337,
+        "output": 255,
+        "reasoning": 430,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 904,
+        "output": 519,
+        "reasoning": 1166,
+        "cache": {
+          "read": 15360,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2719,
+        "output": 189,
+        "reasoning": 34,
+        "cache": {
+          "read": 15360,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 1456,
+        "output": 180,
+        "reasoning": 514,
+        "cache": {
+          "read": 17920,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the fix without committing.\n\n### Changes\n- Added `test/setup.ts`, preloaded through `bunfig.toml`, to remove `GIT_DIR`, `GIT_INDEX_FILE`, and `GIT_WORK_TREE` before tests run.\n- Updated both `Bun.spawn` helpers to explicitly use the sanitized `process.env`; Bun otherwise retains its original environment.\n- Added `src/git-environment.test.ts`, which:\n  - Creates a disposable decoy repository.\n  - Runs the release fixtures under the hook’s Git environment.\n  - Verifies the decoy’s HEAD, refs, config, and index remain unchanged.\n  - Fails when the fix is removed.\n\n### Verification\n- `bun test`: **6 passed**\n- Full suite with all three hook variables pointed at a disposable repository: **6 passed**, repository unchanged."
+}

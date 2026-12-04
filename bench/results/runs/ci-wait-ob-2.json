@@ -1,0 +1,173 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1154,
+        "output": 243,
+        "reasoning": 111,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3866,
+        "output": 202,
+        "reasoning": 20,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 427,
+        "output": 177,
+        "reasoning": 1724,
+        "cache": {
+          "read": 8960,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2403,
+        "output": 217,
+        "reasoning": 56,
+        "cache": {
+          "read": 8960,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1436,
+        "output": 244,
+        "reasoning": 0,
+        "cache": {
+          "read": 10240,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 440,
+        "output": 377,
+        "reasoning": 0,
+        "cache": {
+          "read": 11520,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 857,
+        "output": 277,
+        "reasoning": 0,
+        "cache": {
+          "read": 11520,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1174,
+        "output": 194,
+        "reasoning": 894,
+        "cache": {
+          "read": 11520,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2303,
+        "output": 235,
+        "reasoning": 0,
+        "cache": {
+          "read": 11520,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1299,
+        "output": 551,
+        "reasoning": 0,
+        "cache": {
+          "read": 12800,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 611,
+        "output": 653,
+        "reasoning": 6,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1311,
+        "output": 120,
+        "reasoning": 50,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 276,
+        "output": 277,
+        "reasoning": 43,
+        "cache": {
+          "read": 15360,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 4774,
+        "output": 143,
+        "reasoning": 606,
+        "cache": {
+          "read": 15360,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the release-gate fix in `src/wait-checks.ts`:\n\n- Exported the `UNAVAILABLE` sentinel.\n- `latestRun` returns `UNAVAILABLE` for connection failures and HTTP 5xx responses.\n- HTTP 4xx responses still throw immediately.\n- `verdict` treats `UNAVAILABLE` as waiting, so `waitChecks` continues polling until green or its time bound expires.\n\nUpdated `src/wait-checks.test.ts` with coverage for 5xx, 4xx, refused connections, and polling behavior.\n\nValidation: `bun test` — **5 passed, 0 failed**. No commit created."
+}

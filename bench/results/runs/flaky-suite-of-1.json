@@ -1,0 +1,137 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1383,
+        "output": 316,
+        "reasoning": 31,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 884,
+        "output": 258,
+        "reasoning": 6,
+        "cache": {
+          "read": 1280,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 4791,
+        "output": 464,
+        "reasoning": 68,
+        "cache": {
+          "read": 1280,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 4866,
+        "output": 1010,
+        "reasoning": 1840,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 4580,
+        "output": 906,
+        "reasoning": 48,
+        "cache": {
+          "read": 8960,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2788,
+        "output": 353,
+        "reasoning": 157,
+        "cache": {
+          "read": 12800,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1106,
+        "output": 330,
+        "reasoning": 28,
+        "cache": {
+          "read": 15360,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1806,
+        "output": 758,
+        "reasoning": 915,
+        "cache": {
+          "read": 15360,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3200,
+        "output": 707,
+        "reasoning": 935,
+        "cache": {
+          "read": 16640,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2513,
+        "output": 651,
+        "reasoning": 999,
+        "cache": {
+          "read": 19200,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 3536,
+        "output": 218,
+        "reasoning": 881,
+        "cache": {
+          "read": 20480,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Fixed all three sources of flakiness:\n\n- **UTC dates:** `src/due-date.ts` now uses UTC getters and `setUTCDate()`, eliminating host-time-zone and DST dependence.\n- **Pure settings:** `src/settings.ts` returns a fresh settings object instead of mutating shared defaults.\n- **Independent numbering:** `src/repository.ts` gives each repository its own sequence; the process-global counter was removed from `src/numbering.ts`.\n\nAdded regression tests covering UTC midnight boundaries, settings purity/ownership, and independent repository numbering. Each new regression failed against the original implementation.\n\nVerification:\n\n- `bun test`: **35 passed, 0 failed**\n- **300/300** randomized full-suite runs passed across 100 seeds in each of:\n  - `UTC`\n  - `America/Los_Angeles`\n  - `Pacific/Kiritimati`\n- Additional randomized `--rerun-each=5` runs passed in all three zones.\n- No tests skipped, deleted, or committed."
+}

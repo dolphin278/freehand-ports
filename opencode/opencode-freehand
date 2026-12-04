@@ -1,0 +1,41 @@
+#!/bin/bash
+# opencode-freehand: run OpenCode (V2) headless the FreeHand way (https://microsoft.github.io/FreeHand/).
+# The `freehand` agent's system prompt (prompt.md) replaces OpenCode's base prompt, every tool but `shell` is denied
+# (denied tools are not sent to the model), and freehand/plugins/meter.ts appends a one-line cost/context footer to
+# every completed tool result. Your user-level OpenCode config, plugins, MCP servers, skills and instruction files are
+# not loaded, nor are the task directory's opencode.json, .opencode/ or AGENTS.md.
+# Shell commands run without asking, so use it where you would let an agent run commands unattended.
+#
+# usage: [FREEHAND_PRICE=<in>,<cache read>,<cache write>,<out>] opencode-freehand -m <provider/model> "<task>" \
+#          [any other `opencode run` flags, e.g. --format json]
+#   FREEHAND_PRICE (USD per million tokens) gives the footer a cost when the provider records none: OpenCode Go and
+#   other subscriptions record $0, and the footer then shows "$n/a".
+#
+# Not FreeHand itself: OpenCode still adds its own model, date and environment lines to the system prompt and its
+# own shell-tool description (which tells the model to prefer dedicated tools it does not have), owns and compacts
+# the transcript, and the footer's numbers lag one model turn (see freehand/plugins/meter.ts).
+#
+# Isolation, checked on OpenCode 2.4.3 (logins and the session database stay where they are):
+#   OPENCODE_CONFIG_DIR          replaces ~/.config/opencode: its opencode.json, plugins/, skills/, AGENTS.md
+#   OPENCODE_TEST_HOME           an empty home for discovery only, so ~/.agents (skills) and ~/.claude are not read;
+#                                undocumented, read from OpenCode's source; shell commands keep the real $HOME
+#   OPENCODE_DISABLE_PROJECT_CONFIG, OPENCODE_CONFIG_PROJECT_DISABLE
+#                                ignore opencode.json, .opencode/ and AGENTS.md in the task directory and parents
+#                                (OpenCode reads both names; the second wins when both are set)
+#   OPENCODE_CONFIG, OPENCODE_CONFIG_CONTENT  unset, so an inherited config file or inline config is not merged
+#   OPENCODE_DISABLE_CLAUDE_CODE     no CLAUDE.md or .claude/skills compatibility loading
+#   --standalone                 a private server for this run; without it the CLI uses the background service,
+#                                which loaded your own config and ignores every variable above
+#   --auto                       approves anything not denied, so a headless run never stops on a prompt
+set -eu
+HERE="$(cd "$(dirname "$0")" && pwd)"
+EMPTY_HOME="$(mktemp -d "${TMPDIR:-/tmp}/opencode-freehand-home.XXXXXX")" # fresh each run, so nothing accumulates
+trap 'rm -rf "$EMPTY_HOME"' EXIT
+env -u OPENCODE_CONFIG -u OPENCODE_CONFIG_CONTENT \
+  OPENCODE_CONFIG_DIR="$HERE/freehand" \
+  OPENCODE_TEST_HOME="$EMPTY_HOME" \
+  OPENCODE_DISABLE_PROJECT_CONFIG=1 \
+  OPENCODE_CONFIG_PROJECT_DISABLE=1 \
+  OPENCODE_DISABLE_CLAUDE_CODE=1 \
+  OPENCODE_DISABLE_AUTOUPDATE=1 \
+  opencode run --standalone --auto --agent freehand "$@"

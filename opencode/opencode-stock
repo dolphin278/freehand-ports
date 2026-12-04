@@ -1,0 +1,21 @@
+#!/bin/bash
+# opencode-stock: the control arm for opencode-freehand. Plain `opencode run` with the default `build` agent, its
+# default prompt and tools, and the same isolation as opencode-freehand (see there): an empty config, none of your
+# plugins, MCP servers, skills or instruction files, a private server, and permissions auto-approved.
+#
+# usage: opencode-stock -m <provider/model> "<task>" [any other `opencode run` flags, e.g. --format json]
+#
+# Unlike the freehand arm, build can delegate to subagents (child sessions) and has a `question` tool; neither was
+# exercised in the probes behind this port. When comparing cost, check a run's export for child sessions.
+set -eu
+HERE="$(cd "$(dirname "$0")" && pwd)"
+EMPTY_HOME="$(mktemp -d "${TMPDIR:-/tmp}/opencode-freehand-home.XXXXXX")" # fresh each run, so nothing accumulates
+trap 'rm -rf "$EMPTY_HOME"' EXIT
+env -u OPENCODE_CONFIG -u OPENCODE_CONFIG_CONTENT \
+  OPENCODE_CONFIG_DIR="$HERE/stock" \
+  OPENCODE_TEST_HOME="$EMPTY_HOME" \
+  OPENCODE_DISABLE_PROJECT_CONFIG=1 \
+  OPENCODE_CONFIG_PROJECT_DISABLE=1 \
+  OPENCODE_DISABLE_CLAUDE_CODE=1 \
+  OPENCODE_DISABLE_AUTOUPDATE=1 \
+  opencode run --standalone --auto "$@"

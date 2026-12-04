@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 32224,
+      "cached_input_tokens": 27520,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 3694,
+      "reasoning_output_tokens": 1172
+    }
+  ],
+  "result": "Fixed `src/token-bucket.ts` so queued requests receive tokens in FIFO order, and `tryAcquire` cannot bypass them. Aborted waiters consume no tokens or delay the next request; oversized requests reject immediately with `RangeError`.\n\nAdded deterministic regression tests in `src/token-bucket.test.ts`. The 50-call reproduction now grants 10 immediately and one every 100 ms afterward, with the final grant at 4 seconds.\n\n`bun test`: 8 passed, 0 failed. No commit was made."
+}

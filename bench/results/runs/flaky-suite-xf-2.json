@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 75423,
+      "cached_input_tokens": 64768,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1851,
+      "reasoning_output_tokens": 277
+    }
+  ],
+  "result": "Fixed three causes of flakiness in the library: `loadSettings` now returns a fresh object instead of mutating shared defaults; each repository numbers its own invoices starting at `INV-0001`; and `dueDate` and `isOverdue` use UTC calendar dates throughout.\n\nAdded regression coverage for settings and repository isolation. No tests were removed or skipped, and no commit was made.\n\nAll 31 tests pass with `bun test`. They also passed all 300 randomized runs: seeds 1–100 in each of `UTC`, `America/Los_Angeles`, and `Pacific/Kiritimati`."
+}

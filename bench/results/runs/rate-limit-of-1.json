@@ -1,0 +1,89 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1541,
+        "output": 194,
+        "reasoning": 31,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 849,
+        "output": 199,
+        "reasoning": 0,
+        "cache": {
+          "read": 1280,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2494,
+        "output": 177,
+        "reasoning": 9155,
+        "cache": {
+          "read": 1280,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 10660,
+        "output": 2721,
+        "reasoning": 1398,
+        "cache": {
+          "read": 2560,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 5795,
+        "output": 1265,
+        "reasoning": 1850,
+        "cache": {
+          "read": 12800,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3905,
+        "output": 490,
+        "reasoning": 188,
+        "cache": {
+          "read": 17920,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 1139,
+        "output": 172,
+        "reasoning": 1575,
+        "cache": {
+          "read": 21760,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the throttle fix in `src/token-bucket.ts` and expanded `src/token-bucket.test.ts`.\n\nKey changes:\n- Serialized queued acquisitions through a strict FIFO drain loop.\n- Rechecked refills after every sleep, including early wakeups.\n- Made aborts remove waiters without consuming tokens or delaying followers.\n- Prevented `tryAcquire` from overtaking queued requests.\n- Added immediate `RangeError` rejection for requests exceeding capacity.\n- Preserved the existing interface and injected clock/sleep behavior.\n\nVerification:\n- `bun test`: **13 pass, 0 fail**.\n- Real-clock 50-call reproduction: 10 grants in the first 100 ms, 19 by 1000 ms, final grant at approximately **4002 ms**.\n- No commit created."
+}

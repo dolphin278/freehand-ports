@@ -1,0 +1,123 @@
+diff --git a/src/csv.test.ts b/src/csv.test.ts
+index ac0707b..084a860 100644
+--- a/src/csv.test.ts
++++ b/src/csv.test.ts
+@@ -25,3 +25,51 @@ test("header mode maps rows to objects", () => {
+ test("header mode rejects a short row", () => {
+   expect(() => parseCsv("a,b\n1", { header: true })).toThrow(/2/);
+ });
++
++test("quoted fields preserve delimiters and line breaks and decode doubled quotes", () => {
++  expect(parseCsv('"a;b";"c\nd\r\ne";"f""g"\r\n"";""""', { delimiter: ";" })).toEqual([
++    ["a;b", "c\nd\r\ne", 'f"g'],
++    ["", '"'],
++  ]);
++});
++
++test("only a quote at the start of a field opens a quoted field", () => {
++  expect(parseCsv(' "a,b",c"d, e ')).toEqual([[' "a', 'b"', 'c"d', " e "]]);
++});
++
++test("unterminated quoted fields throw, including after an escaped quote", () => {
++  expect(() => parseCsv('x,"a\r\nb""')).toThrow(/unterminated/);
++});
++
++test("record endings are LF or CRLF, not bare CR", () => {
++  expect(parseCsv("a,b\r\nc\rd\ne\r")).toEqual([["a", "b"], ["c\rd"], ["e\r"]]);
++});
++
++test("blank lines are records but a final line ending adds no record", () => {
++  expect(parseCsv("")).toEqual([]);
++  expect(parseCsv("\n")).toEqual([[""]]);
++  expect(parseCsv("a\n\nb\r\n\r\n")).toEqual([["a"], [""], ["b"], [""]]);
++});
++
++test("a final empty field is not lost", () => {
++  expect(parseCsv('a,\n""')).toEqual([["a", ""], [""]]);
++  expect(parseCsv(",")).toEqual([["", ""]]);
++});
++
++test("only the initial BOM is removed, before interpreting quotes", () => {
++  expect(parseCsv('\uFEFF"a\tb"\t\uFEFFc', { delimiter: "\t" })).toEqual([["a\tb", "\uFEFFc"]]);
++  expect(parseCsv("\uFEFF")).toEqual([]);
++});
++
++test("header mode returns no objects without data records", () => {
++  expect(parseCsv("", { header: true })).toEqual([]);
++  expect(parseCsv("a,b\r\n", { header: true })).toEqual([]);
++});
++
++test("last column wins for duplicate header names", () => {
++  expect(parseCsv('x,"x"\r\n1,2\r\n', { header: true })).toEqual([{ x: "2" }]);
++});
++
++test("header mismatch reports the record number, not the physical line number", () => {
++  expect(() => parseCsv('a,b\n"1\n2",3\n4,5,6', { header: true })).toThrow(/row 3\b/);
++});
+diff --git a/src/csv.ts b/src/csv.ts
+index 5925ecc..4c632e2 100644
+--- a/src/csv.ts
++++ b/src/csv.ts
+@@ -10,7 +10,49 @@ export function parseCsv(text: string, opts: { delimiter?: string; header: true
+ export function parseCsv(text: string, opts?: CsvOptions): string[][] | Record<string, string>[];
+ export function parseCsv(text: string, opts: CsvOptions = {}): string[][] | Record<string, string>[] {
+   const delimiter = opts.delimiter ?? ",";
+-  const rows = text.split("\n").map((line) => line.split(delimiter));
++  if (Array.from(delimiter).length !== 1) throw new Error("expected a single-character delimiter");
++
++  const rows: string[][] = [];
++  let row: string[] = [];
++  let field = "";
++  let quoted = false;
++  let fieldStart = text.startsWith("\uFEFF") ? 1 : 0;
++  for (let i = fieldStart; i < text.length; i++) {
++    const ch = text[i];
++    if (quoted) {
++      if (ch !== '"') {
++        field += ch;
++      } else if (text[i + 1] === '"') {
++        field += '"';
++        i++;
++      } else {
++        quoted = false;
++      }
++    } else if (i === fieldStart && ch === '"') {
++      quoted = true;
++    } else if (ch === "\n" || (ch === "\r" && text[i + 1] === "\n")) {
++      if (ch === "\r") i++;
++      row.push(field);
++      rows.push(row);
++      row = [];
++      field = "";
++      fieldStart = i + 1;
++    } else if (text.startsWith(delimiter, i)) {
++      row.push(field);
++      field = "";
++      i += delimiter.length - 1;
++      fieldStart = i + 1;
++    } else {
++      field += ch;
++    }
++  }
++  if (quoted) throw new Error("unterminated quoted field");
++  // Don't create a record after a final line break (or for empty input).
++  if (row.length || fieldStart < text.length) {
++    row.push(field);
++    rows.push(row);
++  }
++
+   if (!opts.header) return rows;
+   const [head, ...body] = rows;
+   if (head === undefined) return [];
+@@ -18,10 +60,6 @@ export function parseCsv(text: string, opts: CsvOptions = {}): string[][] | Reco
+     if (row.length !== head.length) {
+       throw new Error(`row ${i + 2}: expected ${head.length} fields, got ${row.length}`);
+     }
+-    const obj: Record<string, string> = {};
+-    head.forEach((name, j) => {
+-      obj[name] = row[j] as string;
+-    });
+-    return obj;
++    return Object.fromEntries(head.map((name, j) => [name, row[j]]));
+   });
+ }

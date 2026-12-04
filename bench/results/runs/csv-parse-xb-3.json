@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 151010,
+      "cached_input_tokens": 131584,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2129,
+      "reasoning_output_tokens": 355
+    }
+  ],
+  "result": "Fixed `parseCsv` to preserve delimiters and line breaks inside quoted fields, decode doubled quotes, and handle LF and CRLF record endings without adding a phantom row. It also preserves bare carriage returns and whitespace, drops a leading BOM, and reports header width errors by record number.\n\nAdded regression tests in `src/csv.test.ts`. All 15 tests pass with `bun test`. The changes are uncommitted."
+}

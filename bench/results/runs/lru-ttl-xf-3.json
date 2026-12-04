@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 16431,
+      "cached_input_tokens": 12544,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1737,
+      "reasoning_output_tokens": 246
+    }
+  ],
+  "result": "Fixed `TtlLru` so every public operation sweeps expired entries first. `size` counts only live entries, `get()` returns `undefined` at the expiry boundary, and replacing a live key refreshes both its TTL and its recency.\n\nAdded regression tests for expiry boundaries, eviction reasons and callback order, and replacement behavior. All 10 tests pass with `bun test`. No commit was made."
+}

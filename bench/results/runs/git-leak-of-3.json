@@ -1,0 +1,317 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1068,
+        "output": 163,
+        "reasoning": 21,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1584,
+        "output": 208,
+        "reasoning": 7,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1985,
+        "output": 240,
+        "reasoning": 42,
+        "cache": {
+          "read": 1280,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1997,
+        "output": 151,
+        "reasoning": 1958,
+        "cache": {
+          "read": 2560,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2940,
+        "output": 415,
+        "reasoning": 126,
+        "cache": {
+          "read": 3840,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1015,
+        "output": 415,
+        "reasoning": 18,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1948,
+        "output": 390,
+        "reasoning": 53,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1407,
+        "output": 384,
+        "reasoning": 184,
+        "cache": {
+          "read": 7680,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 861,
+        "output": 1012,
+        "reasoning": 3761,
+        "cache": {
+          "read": 8960,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 5718,
+        "output": 117,
+        "reasoning": 13,
+        "cache": {
+          "read": 8960,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1978,
+        "output": 185,
+        "reasoning": 214,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1199,
+        "output": 271,
+        "reasoning": 155,
+        "cache": {
+          "read": 15360,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2952,
+        "output": 239,
+        "reasoning": 172,
+        "cache": {
+          "read": 15360,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2562,
+        "output": 158,
+        "reasoning": 32,
+        "cache": {
+          "read": 17920,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 275,
+        "output": 197,
+        "reasoning": 7,
+        "cache": {
+          "read": 20480,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 934,
+        "output": 289,
+        "reasoning": 20,
+        "cache": {
+          "read": 20480,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3560,
+        "output": 265,
+        "reasoning": 197,
+        "cache": {
+          "read": 20480,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1635,
+        "output": 291,
+        "reasoning": 154,
+        "cache": {
+          "read": 23040,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 931,
+        "output": 228,
+        "reasoning": 1555,
+        "cache": {
+          "read": 24320,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2851,
+        "output": 390,
+        "reasoning": 1033,
+        "cache": {
+          "read": 24320,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1829,
+        "output": 540,
+        "reasoning": 981,
+        "cache": {
+          "read": 26880,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2163,
+        "output": 434,
+        "reasoning": 579,
+        "cache": {
+          "read": 28160,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2035,
+        "output": 215,
+        "reasoning": 40,
+        "cache": {
+          "read": 29440,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2415,
+        "output": 183,
+        "reasoning": 645,
+        "cache": {
+          "read": 30720,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 7269,
+        "output": 139,
+        "reasoning": 101,
+        "cache": {
+          "read": 32000,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 1263,
+        "output": 223,
+        "reasoning": 484,
+        "cache": {
+          "read": 38400,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the fix without committing.\n\n### Changes\n- **`scripts/pre-commit`**: unsets `GIT_DIR`, `GIT_INDEX_FILE`, and `GIT_WORK_TREE` before launching Bun.\n- **`bunfig.toml` / `test/setup.ts`**: removes the same variables before any test module loads, protecting direct `bun test` invocations too.\n- **`src/git.ts` / `src/queue/merge.ts`**: explicitly forwards `process.env` to Bun subprocesses, ensuring the sanitized environment is used.\n- **`src/git-hook.test.ts`**: adds regression coverage for regular and linked-worktree hook environments. It runs the release tests against disposable repositories and verifies HEAD, refs, identity, and working-tree status remain unchanged.\n\n### Verification\n- Normal suite: **7 passed, 0 failed**.\n- Full suite under both simulated hook environments: **7 passed, 0 failed**, with no repository mutations.\n- Disabling the cleanup makes the regression tests fail; restoring it makes them pass.\n- No commit was created."
+}

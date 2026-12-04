@@ -1,0 +1,101 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 6274,
+        "output": 256,
+        "reasoning": 41,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3923,
+        "output": 1176,
+        "reasoning": 2942,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 4241,
+        "output": 289,
+        "reasoning": 0,
+        "cache": {
+          "read": 8960,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 730,
+        "output": 592,
+        "reasoning": 84,
+        "cache": {
+          "read": 12800,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1447,
+        "output": 740,
+        "reasoning": 35,
+        "cache": {
+          "read": 12800,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 983,
+        "output": 120,
+        "reasoning": 3,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1181,
+        "output": 371,
+        "reasoning": 88,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 3677,
+        "output": 137,
+        "reasoning": 318,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the release-gate fix in `src/wait-checks.ts`:\n\n- Exported `UNAVAILABLE`.\n- `latestRun` returns `UNAVAILABLE` for HTTP 5xx responses and connection failures.\n- HTTP 4xx responses still throw immediately.\n- `verdict` and `waitChecks` treat `UNAVAILABLE` as waiting, preserving the existing 30-minute bound.\n\nUpdated `src/wait-checks.test.ts` to cover 5xx, 4xx, failed connections, and recovery after temporary unavailability.\n\n`bun test`: **5 passed, 0 failed**. No commit created."
+}

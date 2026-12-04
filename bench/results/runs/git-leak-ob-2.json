@@ -1,0 +1,281 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 6283,
+        "output": 269,
+        "reasoning": 74,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2370,
+        "output": 286,
+        "reasoning": 12,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2896,
+        "output": 322,
+        "reasoning": 172,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2494,
+        "output": 410,
+        "reasoning": 4978,
+        "cache": {
+          "read": 8960,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 7251,
+        "output": 341,
+        "reasoning": 123,
+        "cache": {
+          "read": 10240,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1443,
+        "output": 794,
+        "reasoning": 2097,
+        "cache": {
+          "read": 16640,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3145,
+        "output": 224,
+        "reasoning": 119,
+        "cache": {
+          "read": 17920,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1822,
+        "output": 315,
+        "reasoning": 249,
+        "cache": {
+          "read": 20480,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1240,
+        "output": 123,
+        "reasoning": 33,
+        "cache": {
+          "read": 21760,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2291,
+        "output": 375,
+        "reasoning": 229,
+        "cache": {
+          "read": 21760,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2072,
+        "output": 292,
+        "reasoning": 416,
+        "cache": {
+          "read": 23040,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 18068,
+        "output": 394,
+        "reasoning": 293,
+        "cache": {
+          "read": 24320,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2341,
+        "output": 431,
+        "reasoning": 289,
+        "cache": {
+          "read": 42240,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3855,
+        "output": 180,
+        "reasoning": 342,
+        "cache": {
+          "read": 43520,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 575,
+        "output": 355,
+        "reasoning": 0,
+        "cache": {
+          "read": 47360,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1116,
+        "output": 231,
+        "reasoning": 244,
+        "cache": {
+          "read": 47360,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1645,
+        "output": 267,
+        "reasoning": 189,
+        "cache": {
+          "read": 47360,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 875,
+        "output": 321,
+        "reasoning": 801,
+        "cache": {
+          "read": 48640,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2160,
+        "output": 1002,
+        "reasoning": 3849,
+        "cache": {
+          "read": 48640,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 5819,
+        "output": 121,
+        "reasoning": 5,
+        "cache": {
+          "read": 49920,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 900,
+        "output": 1000,
+        "reasoning": 3492,
+        "cache": {
+          "read": 55040,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 5635,
+        "output": 220,
+        "reasoning": 472,
+        "cache": {
+          "read": 55040,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 2433,
+        "output": 227,
+        "reasoning": 239,
+        "cache": {
+          "read": 60160,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the hook-environment isolation without committing.\n\n### Changes\n\n- **`scripts/pre-commit`**\n  - Runs `bun test` through `env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE`.\n  - The hook still uses its Git environment for `git diff --cached`, but tests and all their child Git processes start without variables pointing at the real repository.\n\n- **`src/git-environment.test.ts`**\n  - Added a regression test that executes the real pre-commit hook in a disposable repository with `src/release.test.ts` staged.\n  - Supplies all three hook variables and verifies HEAD, refs, working-tree status, and `.git/config` remain unchanged.\n  - Verified the test fails when the `env -u …` isolation is removed.\n\n### Verification\n\n- Normal suite: **6 passed, 0 failed**.\n- Full suite through the actual hook environment in a disposable repository: **6 passed, 0 failed**.\n- HEAD, refs, status, and local config were unchanged after the hook run.\n- No commit was created."
+}

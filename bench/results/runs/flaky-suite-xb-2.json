@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 215363,
+      "cached_input_tokens": 193664,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2381,
+      "reasoning_output_tokens": 429
+    }
+  ],
+  "result": "Fixed three causes of flakiness in the library. `dueDate` and `isOverdue` now use UTC calendar dates throughout. `loadSettings` returns a fresh object on every call, so overrides and caller mutations cannot affect later loads. Each repository now numbers its own invoices from `INV-0001`.\n\nI also fixed `listByDueDate()` to compare invoice numbers numerically when due dates match, so `INV-9999` sorts before `INV-10000`.\n\n**Verified:** All 32 tests passed with `bun test`. All 170 randomized runs passed across 34 seeds and five time zones, including UTC, Los Angeles, and Kiritimati. No tests were removed or skipped. The changes are uncommitted."
+}

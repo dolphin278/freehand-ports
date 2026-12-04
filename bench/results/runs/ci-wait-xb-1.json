@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 107417,
+      "cached_input_tokens": 97408,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1702,
+      "reasoning_output_tokens": 193
+    }
+  ],
+  "result": "`latestRun` now returns the exported `UNAVAILABLE` constant on HTTP 5xx responses or connection failures. `verdict` treats it as waiting, so the gate retries within its existing 30-minute bound and releases only after every required check succeeds. HTTP 4xx errors still fail immediately.\n\nAll 4 tests pass with `bun test`, including recovery after an outage and timeout during a persistent outage. No commit was made."
+}

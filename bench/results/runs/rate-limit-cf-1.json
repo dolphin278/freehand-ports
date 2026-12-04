@@ -11,5 +11,6 @@
     "cache_creation_input_tokens": 17857,
     "cache_read_input_tokens": 79621,
     "output_tokens": 13131
-  }
+  },
+  "model_requests": 7
 }

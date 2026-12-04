@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 177980,
+      "cached_input_tokens": 164608,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 4086,
+      "reasoning_output_tokens": 1491
+    }
+  ],
+  "result": "Fixed the throttle so waiting calls receive tokens in FIFO order. Cancelling a waiter consumes no tokens, and cancelling the head immediately gives the next caller a chance to proceed. `tryAcquire` respects the queue. Oversized calls reject with `RangeError`, as do negative and `NaN` requests.\n\nThe regression test reproduced all 50 grants at 100 ms before the fix. It now verifies 10 immediate grants and one every 100 ms afterward, with the last at 4 seconds.\n\n`bun test` passed all 8 tests. No commit was made."
+}

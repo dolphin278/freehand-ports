@@ -1,0 +1,188 @@
+diff --git a/src/ttl-lru.test.ts b/src/ttl-lru.test.ts
+index d2b0b88..d680e93 100644
+--- a/src/ttl-lru.test.ts
++++ b/src/ttl-lru.test.ts
+@@ -1,9 +1,9 @@
+-import { expect, test } from "bun:test";
+-import { TtlLru } from "./ttl-lru.ts";
++import { expect, mock, test } from "bun:test";
++import { TtlLru, type TtlLruOptions } from "./ttl-lru.ts";
+ 
+-function make(max = 3, ttlMs = 100) {
++function make(max = 3, ttlMs = 100, onEvict?: TtlLruOptions<string, number>["onEvict"]) {
+   const clock = { t: 1000 };
+-  const cache = new TtlLru<string, number>({ max, ttlMs, now: () => clock.t });
++  const cache = new TtlLru<string, number>({ max, ttlMs, now: () => clock.t, onEvict });
+   return { cache, clock };
+ }
+ 
+@@ -51,3 +51,112 @@ test("delete reports whether the key was present", () => {
+   expect(cache.delete("a")).toBe(true);
+   expect(cache.delete("a")).toBe(false);
+ });
++
++for (const operation of ["size", "keys", "has", "get", "delete", "set"] as const) {
++  test(`${operation} sweeps all expired entries first in LRU order`, () => {
++    const onEvict = mock();
++    const { cache, clock } = make(3, 10, onEvict);
++    cache.set("a", 1);
++    cache.set("b", 2);
++    cache.set("live", 3, 20);
++    clock.t += 9;
++    expect(cache.get("a")).toBe(1);
++    clock.t += 1;
++
++    switch (operation) {
++      case "size":
++        expect(cache.size).toBe(1);
++        break;
++      case "keys":
++        expect(cache.keys()).toEqual(["live"]);
++        break;
++      case "has":
++        expect(cache.has("a")).toBe(false);
++        break;
++      case "get":
++        expect(cache.get("a")).toBeUndefined();
++        break;
++      case "delete":
++        expect(cache.delete("a")).toBe(false);
++        break;
++      case "set":
++        cache.set("a", 4);
++        break;
++    }
++    expect(onEvict.mock.calls).toEqual([["b", 2, "expired"], ["a", 1, "expired"]]);
++    expect(cache.keys()).toEqual(operation === "set" ? ["a", "live"] : ["live"]);
++  });
++}
++
++test("a new key uses space freed by expiry before evicting a live LRU", () => {
++  const onEvict = mock();
++  const { cache, clock } = make(2, 100, onEvict);
++  cache.set("oldest", 1);
++  cache.set("short-lived", 2, 1);
++  clock.t += 1;
++  cache.set("new", 3);
++  expect(cache.keys()).toEqual(["new", "oldest"]);
++  expect(onEvict.mock.calls).toEqual([["short-lived", 2, "expired"]]);
++});
++
++test("replacing a live key promotes it and restarts its TTL on each write", () => {
++  const onEvict = mock();
++  const { cache, clock } = make(2, 10, onEvict);
++  cache.set("a", 1, 5);
++  cache.set("b", 2, 100);
++  clock.t += 4;
++  cache.set("a", 3, 20);
++  expect(cache.has("b")).toBe(true);
++  expect(cache.size).toBe(2);
++  expect(cache.keys()).toEqual(["a", "b"]);
++  cache.set("c", 4, 100);
++  clock.t += 19;
++  expect(cache.get("a")).toBe(3);
++  cache.set("a", 5);
++  clock.t += 9;
++  expect(cache.get("a")).toBe(5);
++  clock.t += 1;
++  expect(cache.get("a")).toBeUndefined();
++  expect(cache.delete("c")).toBe(true);
++  expect(cache.delete("c")).toBe(false);
++  expect(onEvict.mock.calls).toEqual([
++    ["a", 1, "replaced"], ["b", 2, "capacity"], ["a", 3, "replaced"],
++    ["a", 5, "expired"], ["c", 4, "deleted"],
++  ]);
++});
++
++test("the whole expired batch is gone before the first callback", () => {
++  const calls: string[] = [];
++  const { cache, clock } = make(3, 10, (key) => {
++    calls.push(`enter ${key}`);
++    expect(cache.keys()).toEqual(["live"]);
++    calls.push(`leave ${key}`);
++  });
++  cache.set("a", 1);
++  cache.set("live", 2, 100);
++  cache.set("b", 3);
++  clock.t += 10;
++  expect(cache.size).toBe(1);
++  expect(calls).toEqual(["enter a", "leave a", "enter b", "leave b"]);
++});
++
++test("set accounts for writes made by an eviction callback", () => {
++  const calls: unknown[][] = [];
++  const { cache } = make(1, 10, (key, value, reason) => {
++    calls.push([key, value, reason]);
++    expect(cache.keys()).toEqual([]);
++    if (value === 1) cache.set("b", 2);
++  });
++  cache.set("a", 1);
++  cache.set("b", 3);
++  expect(cache.get("b")).toBe(3);
++  expect(calls).toEqual([["a", 1, "capacity"], ["b", 2, "replaced"]]);
++});
++
++test("a cache with zero capacity immediately evicts a write", () => {
++  const onEvict = mock();
++  const { cache } = make(0, 10, onEvict);
++  cache.set("a", 1);
++  expect(cache.size).toBe(0);
++  expect(onEvict.mock.calls).toEqual([["a", 1, "capacity"]]);
++});
+diff --git a/src/ttl-lru.ts b/src/ttl-lru.ts
+index b062960..61ebc8a 100644
+--- a/src/ttl-lru.ts
++++ b/src/ttl-lru.ts
+@@ -36,33 +36,40 @@ export class TtlLru<K, V> {
+   }
+ 
+   get size(): number {
++    this.sweep();
+     return this.map.size;
+   }
+ 
+   get(key: K): V | undefined {
+-    const entry = this.map.get(key);
+     this.sweep();
++    const entry = this.map.get(key);
+     if (entry === undefined) return undefined;
+-    if (this.map.has(key)) this.touch(key, entry);
++    this.touch(key, entry);
+     return entry.value;
+   }
+ 
+   set(key: K, value: V, ttlMs: number = this.ttlMs): void {
+-    const old = this.map.get(key);
+-    if (old !== undefined) {
+-      const previous = old.value;
+-      old.value = value;
+-      old.expiresAt = this.now() + ttlMs;
+-      this.onEvict?.(key, previous, "replaced");
+-    } else {
+-      if (this.map.size >= this.max) {
++    this.sweep();
++    if (this.max <= 0) {
++      this.onEvict?.(key, value, "capacity");
++      return;
++    }
++
++    // An eviction callback can refill the cache before this write completes.
++    while (true) {
++      const old = this.map.get(key);
++      if (old !== undefined) {
++        this.map.delete(key);
++        this.onEvict?.(key, old.value, "replaced");
++      } else if (this.map.size >= this.max) {
+         const [oldestKey, oldest] = this.map.entries().next().value!;
+         this.map.delete(oldestKey);
+         this.onEvict?.(oldestKey, oldest.value, "capacity");
++      } else {
++        break;
+       }
+-      this.map.set(key, { value, expiresAt: this.now() + ttlMs });
+     }
+-    this.sweep();
++    this.map.set(key, { value, expiresAt: this.now() + ttlMs });
+   }
+ 
+   has(key: K): boolean {

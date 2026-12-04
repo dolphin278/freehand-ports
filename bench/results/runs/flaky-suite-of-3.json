@@ -1,0 +1,161 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1385,
+        "output": 186,
+        "reasoning": 51,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 572,
+        "output": 141,
+        "reasoning": 8,
+        "cache": {
+          "read": 1280,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 4211,
+        "output": 137,
+        "reasoning": 133,
+        "cache": {
+          "read": 1280,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 765,
+        "output": 137,
+        "reasoning": 38,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1127,
+        "output": 294,
+        "reasoning": 150,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2878,
+        "output": 222,
+        "reasoning": 30,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 981,
+        "output": 1021,
+        "reasoning": 1578,
+        "cache": {
+          "read": 7680,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3661,
+        "output": 884,
+        "reasoning": 35,
+        "cache": {
+          "read": 7680,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2109,
+        "output": 194,
+        "reasoning": 26,
+        "cache": {
+          "read": 10240,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1939,
+        "output": 156,
+        "reasoning": 40,
+        "cache": {
+          "read": 11520,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1086,
+        "output": 319,
+        "reasoning": 295,
+        "cache": {
+          "read": 12800,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1818,
+        "output": 240,
+        "reasoning": 508,
+        "cache": {
+          "read": 12800,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 2142,
+        "output": 232,
+        "reasoning": 198,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Fixed all three root causes:\n\n- **Time-zone-dependent dates:** `src/due-date.ts` now uses UTC accessors and `setUTCDate()`, so due dates and overdue checks are independent of the machine’s time zone.\n- **Shared mutable settings:** `src/settings.ts` no longer mutates and returns the shared defaults object. Every `loadSettings()` call now returns a fresh object.\n- **Global invoice numbering:** Moved the sequence counter into `createRepository()`, giving each repository an independent `INV-0001`, `INV-0002`, … sequence.\n\nAdded regression tests for settings purity/ownership and independent repository numbering. No tests were deleted or skipped.\n\nValidation:\n- `bun test`: **33 pass, 0 fail**\n- **300 seeded randomized runs**—100 seeds under each of `UTC`, `America/Los_Angeles`, and `Pacific/Kiritimati`: **0 failures**\n- Additional unseeded `bun test --randomize` runs passed in all three time zones.\n- `git diff --check` passes; nothing was committed."
+}

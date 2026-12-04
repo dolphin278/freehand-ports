@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 120257,
+      "cached_input_tokens": 110720,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 6040,
+      "reasoning_output_tokens": 3430
+    }
+  ],
+  "result": "Fixed the Git environment leak. The pre-commit hook uses its index to find staged tests, then clears repository-local Git variables before launching Bun. The Git fixtures also clear those variables when run directly, and their subprocesses use the cleaned environment.\n\nAdded `test/hook-env.test.ts`, which runs each fixture suite separately and verifies that a disposable hook target stays untouched. All six tests pass both normally and with `GIT_DIR`, `GIT_WORK_TREE`, and `GIT_INDEX_FILE` set. Disabling fixture isolation makes the regression test fail.\n\nNo commit was made."
+}

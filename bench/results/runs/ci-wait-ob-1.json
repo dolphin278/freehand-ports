@@ -1,0 +1,197 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1156,
+        "output": 245,
+        "reasoning": 94,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3318,
+        "output": 230,
+        "reasoning": 1208,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2384,
+        "output": 163,
+        "reasoning": 1318,
+        "cache": {
+          "read": 7680,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2626,
+        "output": 201,
+        "reasoning": 223,
+        "cache": {
+          "read": 8960,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 530,
+        "output": 235,
+        "reasoning": 20,
+        "cache": {
+          "read": 11520,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 826,
+        "output": 739,
+        "reasoning": 100,
+        "cache": {
+          "read": 11520,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1706,
+        "output": 121,
+        "reasoning": 7,
+        "cache": {
+          "read": 11520,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 936,
+        "output": 204,
+        "reasoning": 590,
+        "cache": {
+          "read": 12800,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1770,
+        "output": 244,
+        "reasoning": 0,
+        "cache": {
+          "read": 12800,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 774,
+        "output": 384,
+        "reasoning": 0,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1198,
+        "output": 113,
+        "reasoning": 0,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1351,
+        "output": 107,
+        "reasoning": 0,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 218,
+        "output": 121,
+        "reasoning": 3,
+        "cache": {
+          "read": 15360,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 417,
+        "output": 251,
+        "reasoning": 239,
+        "cache": {
+          "read": 15360,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 5009,
+        "output": 127,
+        "reasoning": 499,
+        "cache": {
+          "read": 15360,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 1962,
+        "output": 146,
+        "reasoning": 199,
+        "cache": {
+          "read": 19200,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the release-gate fix in `src/wait-checks.ts`:\n\n- Exported `UNAVAILABLE`.\n- `latestRun` returns `UNAVAILABLE` for HTTP 5xx responses and connection failures.\n- HTTP 4xx responses still throw immediately.\n- `verdict` and `waitChecks` treat `UNAVAILABLE` as waiting, preserving the existing timeout.\n\nUpdated `src/wait-checks.test.ts` with coverage for transient and persistent outages, HTTP 500, HTTP 400, and refused connections.\n\n**Verification:** `bun test` passed three consecutive runs — **4 tests, 19 assertions, 0 failures**. No commit created."
+}

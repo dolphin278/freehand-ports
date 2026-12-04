@@ -1,0 +1,95 @@
+#!/bin/bash
+# codex-freehand: run Codex CLI the FreeHand way (https://microsoft.github.io/FreeHand/).
+# A descriptive ~200-word prompt in place of Codex's built-in instructions, the shell as the only tool,
+# no user or project config, AGENTS.md, skills, memories, plugins, apps or MCP servers,
+# and a one-line usage footer after every finished shell command. Runs on whatever Codex login you have.
+#
+# usage: codex-freehand [--stock] exec [any other codex exec flags, e.g. -m, --json] "<task>"
+#   --stock  the comparison arm: the same isolation (no AGENTS.md either), but Codex's default prompt and tools
+#
+# Isolation: every run gets a fresh CODEX_HOME and HOME, so nothing under ~/.codex or ~/.agents loads.
+# Your login is copied in (auth.json) and removed after; if Codex refreshed it during the run, the refreshed
+# login is written back so your own copy stays valid. A refresh rotates the token, so two runs (or your own
+# Codex) refreshing at once can leave one with a stale login: on a login older than 8 days, run one first.
+# Set FREEHAND_CODEX_HOME=<new or empty dir> to keep the run's session files (rollout) there.
+# Shell commands run sandboxed with network on, writes only in the task directory and temp dirs, and no
+# approval prompts. With --json, the meter hook's trust bypass prints two `"type":"error"` items first;
+# they are warnings.
+set -eu
+HERE="$(cd "$(dirname "$0")" && pwd)"
+stock=0
+[ "${1:-}" = --stock ] && { stock=1; shift; }
+[ "${1:-}" = exec ] || { sed -n 7,8p "$0" >&2; exit 2; }
+shift
+
+src="${CODEX_HOME:-$HOME/.codex}"
+if [ ! -f "$src/auth.json" ] && [ -z "${CODEX_API_KEY:-}${OPENAI_API_KEY:-}" ]; then
+  echo "codex-freehand: no $src/auth.json to copy (keyring login?) and no CODEX_API_KEY/OPENAI_API_KEY" >&2
+  exit 2
+fi
+keep="${FREEHAND_CODEX_HOME:-}"
+if [ -n "$keep" ] && [ -e "$keep" ] && [ -n "$(ls -A "$keep")" ]; then
+  echo "codex-freehand: FREEHAND_CODEX_HOME=$keep is not empty; give a new or empty directory" >&2
+  exit 2
+fi
+home="${keep:-$(mktemp -d "${TMPDIR:-/tmp}/codex-freehand.XXXXXX")}"
+mkdir -p "$home"
+home="$(cd "$home" && pwd)"
+userhome="$(mktemp -d "${TMPDIR:-/tmp}/codex-freehand-home.XXXXXX")" # in temp, so the sandbox lets it be written
+if [ -f "$src/auth.json" ]; then
+  cp -p "$src/auth.json" "$home/auth.json"
+  cp -p "$src/auth.json" "$home/auth.json.orig"
+fi
+cleanup() {
+  if [ -f "$home/auth.json.orig" ]; then
+    # Codex refreshed the login during the run, and nothing else changed the original since: keep the new one.
+    if ! cmp -s "$home/auth.json" "$home/auth.json.orig" && cmp -s "$src/auth.json" "$home/auth.json.orig"; then
+      cp -p "$home/auth.json" "$src/auth.json.freehand" && mv "$src/auth.json.freehand" "$src/auth.json"
+    fi
+    rm -f "$home/auth.json" "$home/auth.json.orig"
+  fi
+  rm -rf "$userhome"
+  [ -n "$keep" ] || rm -rf "$home"
+}
+trap cleanup EXIT
+export CODEX_HOME="$home" HOME="$userhome"
+
+common=(--ignore-user-config -s workspace-write -c sandbox_workspace_write.network_access=true
+  -c approval_policy='"never"' -c project_doc_max_bytes=0 --disable apps)
+if [ $stock = 1 ]; then
+  codex exec "${common[@]}" "$@"
+  exit
+fi
+
+# The served model catalog makes current models "code mode only": one JavaScript `exec` tool that nests the
+# shell, apply_patch, sub-agents and the rest. Rewrite it so the shell is exposed directly and nothing else.
+codex debug models > "$home/models.served.json"
+bun -e '
+const [src, dst] = process.argv.slice(1);
+const catalog = JSON.parse(await Bun.file(src).text());
+for (const m of catalog.models) {
+  m.tool_mode = "direct";
+  m.experimental_supported_tools = [];
+  m.multi_agent_version = null;
+  m.apply_patch_tool_type = null;
+}
+await Bun.write(dst, JSON.stringify(catalog));
+' "$home/models.served.json" "$home/models.json"
+
+# Several of these only change the prompt when signed in (apps, plugins and tool search appear with a login).
+meter=$(printf 'hooks.PostToolUse=[{matcher="", hooks=[{type="command", command="bun \\"%s/hooks/meter.ts\\""}]}]' "$HERE")
+codex exec "${common[@]}" \
+  -c model_catalog_json="\"$home/models.json\"" \
+  -c model_instructions_file="\"$HERE/prompt.md\"" \
+  -c include_permissions_instructions=false \
+  -c include_environment_context=false \
+  -c include_apps_instructions=false \
+  -c include_collaboration_mode_instructions=false \
+  -c skills.include_instructions=false \
+  -c skills.bundled.enabled=false \
+  -c tools.experimental_request_user_input.enabled=false \
+  -c web_search='"disabled"' \
+  --disable multi_agent --disable multi_agent_v2 --disable goals --disable plugins --disable memories \
+  --disable image_generation --disable view_image --disable sleep_tool \
+  -c "$meter" --dangerously-bypass-hook-trust \
+  "$@"

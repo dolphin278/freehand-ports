@@ -1,0 +1,173 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1070,
+        "output": 455,
+        "reasoning": 56,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2556,
+        "output": 527,
+        "reasoning": 8,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3374,
+        "output": 694,
+        "reasoning": 866,
+        "cache": {
+          "read": 1280,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2606,
+        "output": 562,
+        "reasoning": 121,
+        "cache": {
+          "read": 3840,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1502,
+        "output": 789,
+        "reasoning": 4396,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 5734,
+        "output": 740,
+        "reasoning": 753,
+        "cache": {
+          "read": 7680,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2793,
+        "output": 451,
+        "reasoning": 729,
+        "cache": {
+          "read": 12800,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1572,
+        "output": 560,
+        "reasoning": 451,
+        "cache": {
+          "read": 15360,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2006,
+        "output": 530,
+        "reasoning": 1404,
+        "cache": {
+          "read": 16640,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2775,
+        "output": 399,
+        "reasoning": 1863,
+        "cache": {
+          "read": 17920,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2819,
+        "output": 402,
+        "reasoning": 51,
+        "cache": {
+          "read": 20480,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2154,
+        "output": 494,
+        "reasoning": 508,
+        "cache": {
+          "read": 23040,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2111,
+        "output": 232,
+        "reasoning": 914,
+        "cache": {
+          "read": 24320,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 2098,
+        "output": 209,
+        "reasoning": 147,
+        "cache": {
+          "read": 25600,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the git-hook isolation fix.\n\n### Changes\n- Added `bunfig.toml` and `scripts/test-setup.ts` to clear `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, and related repository-scoped variables before tests load.\n- Updated `src/git.ts` and `src/queue/merge.ts` to pass the sanitized `process.env` explicitly. This is necessary because Bun’s default spawn environment retains startup values.\n- Added `src/hook-environment.test.ts`, which runs all git-using test files under a simulated hook environment and verifies a disposable repository’s HEAD, branch, refs, config, index, and worktree remain unchanged.\n\n### Verification\n- `bun test`: **6 passed**\n- Full suite with all three hook variables set: **6 passed**, canary repository unchanged.\n- Removing the preload configuration makes the regression test fail and detects the original test identity overwriting the canary’s config.\n\nNo changes were committed or staged."
+}

@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 71207,
+      "cached_input_tokens": 62720,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 2329,
+      "reasoning_output_tokens": 488
+    }
+  ],
+  "result": "Fixed three causes in the library: `dueDate` and `isOverdue` now use the UTC calendar, `loadSettings` returns a fresh object without mutating defaults, and each repository numbers its own invoices starting at `INV-0001`. The existing due-date sort already breaks ties by invoice number and was left unchanged.\n\nAdded regression coverage for daylight-saving transitions, settings mutation, and interleaved repositories. All 32 tests pass with `bun test`, and all 256 randomized runs passed: seeds 1–64 in UTC, Los Angeles, Kiritimati, and Kathmandu. No tests were skipped, and nothing was committed."
+}

@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 15832,
+      "cached_input_tokens": 10880,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1723,
+      "reasoning_output_tokens": 253
+    }
+  ],
+  "result": "Fixed `TtlLru` in `src/ttl-lru.ts` so every public operation removes expired entries before reading or changing the cache. Replacing a live key now reports its old value, restarts its TTL, and makes it the most recently used key.\n\nAdded regression tests in `src/ttl-lru.test.ts` for the exact expiry boundary, sweep and callback order, capacity eviction, and replacement behavior. All 13 tests pass with `bun test`. No commit was made."
+}

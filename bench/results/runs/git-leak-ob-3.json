@@ -1,0 +1,341 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 6279,
+        "output": 270,
+        "reasoning": 102,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2384,
+        "output": 239,
+        "reasoning": 9,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2211,
+        "output": 261,
+        "reasoning": 9,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3547,
+        "output": 525,
+        "reasoning": 838,
+        "cache": {
+          "read": 7680,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3952,
+        "output": 294,
+        "reasoning": 188,
+        "cache": {
+          "read": 10240,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 791,
+        "output": 359,
+        "reasoning": 1432,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3595,
+        "output": 948,
+        "reasoning": 3700,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 5774,
+        "output": 119,
+        "reasoning": 47,
+        "cache": {
+          "read": 16640,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1099,
+        "output": 285,
+        "reasoning": 324,
+        "cache": {
+          "read": 21760,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 18244,
+        "output": 372,
+        "reasoning": 260,
+        "cache": {
+          "read": 21760,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2047,
+        "output": 125,
+        "reasoning": 452,
+        "cache": {
+          "read": 39680,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1407,
+        "output": 439,
+        "reasoning": 0,
+        "cache": {
+          "read": 40960,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3597,
+        "output": 280,
+        "reasoning": 430,
+        "cache": {
+          "read": 42240,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1809,
+        "output": 451,
+        "reasoning": 0,
+        "cache": {
+          "read": 44800,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1206,
+        "output": 241,
+        "reasoning": 586,
+        "cache": {
+          "read": 46080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2096,
+        "output": 166,
+        "reasoning": 0,
+        "cache": {
+          "read": 46080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1071,
+        "output": 283,
+        "reasoning": 353,
+        "cache": {
+          "read": 47360,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2461,
+        "output": 277,
+        "reasoning": 3262,
+        "cache": {
+          "read": 47360,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 4804,
+        "output": 126,
+        "reasoning": 219,
+        "cache": {
+          "read": 48640,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1344,
+        "output": 125,
+        "reasoning": 687,
+        "cache": {
+          "read": 52480,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 912,
+        "output": 538,
+        "reasoning": 0,
+        "cache": {
+          "read": 53760,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1574,
+        "output": 426,
+        "reasoning": 0,
+        "cache": {
+          "read": 53760,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 817,
+        "output": 128,
+        "reasoning": 36,
+        "cache": {
+          "read": 55040,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1021,
+        "output": 119,
+        "reasoning": 73,
+        "cache": {
+          "read": 55040,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1288,
+        "output": 564,
+        "reasoning": 1187,
+        "cache": {
+          "read": 55040,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2843,
+        "output": 1015,
+        "reasoning": 1280,
+        "cache": {
+          "read": 56320,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2935,
+        "output": 225,
+        "reasoning": 175,
+        "cache": {
+          "read": 58880,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 2428,
+        "output": 195,
+        "reasoning": 1592,
+        "cache": {
+          "read": 61440,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the fix without committing.\n\n### Changes\n- Added `src/env.ts` to remove inherited `GIT_*` variables.\n- Explicitly pass the sanitized environment through every Git subprocess path:\n  - `src/git.ts`\n  - `src/changelog.ts`\n  - `src/changelog.test.ts`\n  - `src/queue/merge.ts`\n- Added `test/hook-environment.test.ts`, which runs the fixture suites against a temporary repository under hook variables and verifies HEAD, branch, refs, config, and index remain unchanged.\n\n### Verification\n- Normal suite: **6 passed**\n- Full suite with `GIT_DIR`, `GIT_INDEX_FILE`, and `GIT_WORK_TREE`: **6 passed**, real repository unchanged\n- Actual `scripts/pre-commit` with staged `src/release.test.ts`: **2 passed**, disposable repository unchanged\n- Removing subprocess isolation makes the regression test fail as intended."
+}

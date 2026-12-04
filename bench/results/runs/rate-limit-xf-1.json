@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 33741,
+      "cached_input_tokens": 29056,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 4315,
+      "reasoning_output_tokens": 1553
+    }
+  ],
+  "result": "Fixed `src/token-bucket.ts` so only the FIFO queue head can take tokens, and `tryAcquire` cannot bypass waiters. Aborted calls reject with their signal’s reason without spending tokens or blocking the next call. Oversized requests reject immediately with a `RangeError`.\n\nAdded deterministic tests in `src/token-bucket.test.ts`. The 50-call regression now grants 10 immediately and one every 100 ms thereafter, with the last grant at 4 seconds.\n\n`bun test` passes: 8 tests, 0 failures. No commit was made."
+}

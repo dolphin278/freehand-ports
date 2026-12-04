@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 151902,
+      "cached_input_tokens": 138496,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1912,
+      "reasoning_output_tokens": 335
+    }
+  ],
+  "result": "Fixed three causes of CI flakiness in the library. `loadSettings` now returns a fresh object on every call, each repository numbers its own invoices from `INV-0001`, and `dueDate` and `isOverdue` use UTC calendar dates throughout.\n\nI also fixed `listByDueDate()` to compare tied invoice numbers numerically, so `INV-9999` sorts before `INV-10000`. Regression tests cover that boundary, interleaved repositories, and settings isolation.\n\n**Verification:** All 32 tests passed with `bun test` and in 105 randomized runs across `UTC`, `America/Los_Angeles`, and `Pacific/Kiritimati` using 35 seeds per zone. All original tests remain active. The changes are uncommitted."
+}

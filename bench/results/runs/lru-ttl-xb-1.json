@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 179363,
+      "cached_input_tokens": 172416,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 3698,
+      "reasoning_output_tokens": 1061
+    }
+  ],
+  "result": "Fixed `TtlLru` so every public operation sweeps expired entries first. `get` now returns `undefined` at the expiry boundary, `size` counts only live entries, and `set` frees expired entries before evicting for capacity. Replacing a live key reports its old value, restarts its TTL, and makes it most recent.\n\nAdded regression tests for all six public operations, eviction order, and callbacks that inspect or modify the cache. I treated nonpositive `max` as zero capacity, so writes immediately report a `\"capacity\"` eviction.\n\nAll 16 tests pass, including the original five. The changes are uncommitted."
+}

@@ -1,0 +1,89 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1541,
+        "output": 206,
+        "reasoning": 44,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1690,
+        "output": 141,
+        "reasoning": 14,
+        "cache": {
+          "read": 1280,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 691,
+        "output": 1202,
+        "reasoning": 4218,
+        "cache": {
+          "read": 2560,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 6225,
+        "output": 1756,
+        "reasoning": 3467,
+        "cache": {
+          "read": 2560,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 6987,
+        "output": 716,
+        "reasoning": 760,
+        "cache": {
+          "read": 7680,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2178,
+        "output": 175,
+        "reasoning": 35,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 4080,
+        "output": 162,
+        "reasoning": 1406,
+        "cache": {
+          "read": 15360,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the throttle fix in `src/token-bucket.ts`:\n\n- Added strict FIFO scheduling with only the queue head consuming tokens or waiting for refill.\n- Prevented concurrent callers from independently consuming refilled tokens.\n- Added immediate abort handling without token consumption, including safe handling of stale sleeps.\n- Added asynchronous `RangeError` rejection for requests exceeding capacity.\n- Prevented `tryAcquire` from bypassing queued requests.\n- Preserved injected clock/sleep behavior and the existing public interface.\n\nExpanded `src/token-bucket.test.ts` to cover the 50-request reproduction, rate bound, fairness, cancellation, oversize requests, and queue-aware `tryAcquire`.\n\n`bun test`: **12 passed, 0 failed**. No commit created."
+}

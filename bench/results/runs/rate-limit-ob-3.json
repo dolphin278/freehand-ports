@@ -1,0 +1,185 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 6750,
+        "output": 178,
+        "reasoning": 33,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1951,
+        "output": 142,
+        "reasoning": 23,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 907,
+        "output": 348,
+        "reasoning": 11595,
+        "cache": {
+          "read": 7680,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 13053,
+        "output": 352,
+        "reasoning": 7289,
+        "cache": {
+          "read": 7680,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 7934,
+        "output": 1456,
+        "reasoning": 0,
+        "cache": {
+          "read": 20480,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1750,
+        "output": 120,
+        "reasoning": 5,
+        "cache": {
+          "read": 28160,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1869,
+        "output": 1364,
+        "reasoning": 1692,
+        "cache": {
+          "read": 29440,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3684,
+        "output": 120,
+        "reasoning": 3,
+        "cache": {
+          "read": 30720,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1522,
+        "output": 192,
+        "reasoning": 55,
+        "cache": {
+          "read": 33280,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 898,
+        "output": 201,
+        "reasoning": 425,
+        "cache": {
+          "read": 34560,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1564,
+        "output": 120,
+        "reasoning": 0,
+        "cache": {
+          "read": 34560,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 479,
+        "output": 217,
+        "reasoning": 17,
+        "cache": {
+          "read": 35840,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 4659,
+        "output": 250,
+        "reasoning": 2183,
+        "cache": {
+          "read": 35840,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3292,
+        "output": 125,
+        "reasoning": 17,
+        "cache": {
+          "read": 39680,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 949,
+        "output": 165,
+        "reasoning": 868,
+        "cache": {
+          "read": 42240,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the throttle fix in `src/token-bucket.ts`:\n\n- Added a single FIFO queue and driver to prevent concurrent over-granting.\n- Added exact milli-token accounting and early-wake rechecks.\n- Made cancellation remove waiters without consuming tokens or blocking later calls.\n- Added stale-sleeper protection for uncancellable sleeps.\n- Added immediate asynchronous `RangeError` rejection for oversized requests.\n- Prevented `tryAcquire` from bypassing queued callers.\n\nExpanded `src/token-bucket.test.ts` with coverage for the 50-call reproduction, fairness, abort behavior, stale sleeps, oversized requests, early wake-ups, and rounding drift.\n\nValidation: `bun test` passes with **13 tests, 0 failures**. No commit was created."
+}

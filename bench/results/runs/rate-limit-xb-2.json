@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 306302,
+      "cached_input_tokens": 289024,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 5326,
+      "reasoning_output_tokens": 2024
+    }
+  ],
+  "result": "Fixed `TokenBucket` to grant requests in FIFO order and recheck the token balance after each refill wait. Cancelling a waiter preserves its tokens and immediately gives the next waiter a chance to run. `tryAcquire` returns `false` while anyone is queued. Oversized, negative, and `NaN` token counts reject `acquire` with a `RangeError`.\n\nThe 50-call regression test now grants 10 immediately, then one every 100 ms, with the final grant at 4 s. All 10 tests pass with `bun test`. The changes are uncommitted."
+}

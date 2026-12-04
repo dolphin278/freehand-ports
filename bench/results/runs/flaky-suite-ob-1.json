@@ -1,0 +1,173 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1478,
+        "output": 314,
+        "reasoning": 63,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1293,
+        "output": 526,
+        "reasoning": 6,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2998,
+        "output": 452,
+        "reasoning": 3,
+        "cache": {
+          "read": 7680,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3525,
+        "output": 469,
+        "reasoning": 332,
+        "cache": {
+          "read": 10240,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 5732,
+        "output": 416,
+        "reasoning": 2481,
+        "cache": {
+          "read": 12800,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3548,
+        "output": 139,
+        "reasoning": 0,
+        "cache": {
+          "read": 17920,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1164,
+        "output": 223,
+        "reasoning": 251,
+        "cache": {
+          "read": 20480,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1677,
+        "output": 146,
+        "reasoning": 0,
+        "cache": {
+          "read": 20480,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 581,
+        "output": 172,
+        "reasoning": 0,
+        "cache": {
+          "read": 21760,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 791,
+        "output": 835,
+        "reasoning": 353,
+        "cache": {
+          "read": 21760,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2046,
+        "output": 462,
+        "reasoning": 46,
+        "cache": {
+          "read": 21760,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1559,
+        "output": 807,
+        "reasoning": 1002,
+        "cache": {
+          "read": 23040,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2331,
+        "output": 1184,
+        "reasoning": 404,
+        "cache": {
+          "read": 24320,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 4280,
+        "output": 225,
+        "reasoning": 285,
+        "cache": {
+          "read": 25600,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented fixes for all three sources of flakiness:\n\n- **UTC date handling** — `src/due-date.ts` now uses UTC getters and `setUTCDate()`, eliminating host-time-zone and DST effects.\n- **Settings leakage** — `src/settings.ts` no longer mutates the shared defaults. Every `loadSettings()` call returns a fresh, caller-owned object.\n- **Invoice-number leakage** — `src/numbering.ts` now creates independent counters, and `src/repository.ts` gives each repository its own counter.\n\nAdded regression tests for repeated settings loads, caller mutation, and interleaved repositories.\n\nVerification completed:\n\n- `bun test`: **33 passed, 0 failed**\n- **60 randomized seeds** under each of `UTC`, `America/Los_Angeles`, and `Pacific/Kiritimati`\n- Three explicit test-file orders under each time zone\n- Every test file run alone under each time zone\n- `git diff --check` passed\n\nNo tests were skipped or deleted, and nothing was committed."
+}

@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 154862,
+      "cached_input_tokens": 139904,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 6455,
+      "reasoning_output_tokens": 3570
+    }
+  ],
+  "result": "Fixed Git fixture isolation. The pre-commit hook clears Git’s repository-local variables after identifying staged tests. The fixtures also clear them for direct `bun test` runs, and Bun subprocesses receive the cleaned environment explicitly.\n\nAdded `src/hook-env.test.ts`, which points the hook variables at a disposable directory and verifies it stays untouched. All six tests pass normally and under the simulated hook environment. The regression test fails when fixture isolation is removed.\n\nNo commit was made."
+}

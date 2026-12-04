@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 88065,
+      "cached_input_tokens": 66560,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 4205,
+      "reasoning_output_tokens": 1686
+    }
+  ],
+  "result": "Fixed the Git environment leak. The hook keeps its Git context while selecting staged tests, then clears repository-local variables before starting Bun. A test preload also clears them for direct `bun test` runs, and Bun subprocesses explicitly inherit the cleaned environment.\n\nAdded `test/hook-env.test.ts`, which runs all three Git fixture suites with hook variables pointing at a disposable directory and verifies it stays untouched. All six tests passed both normally and under the simulated hook environment. The regression test failed as expected with the preload removed.\n\nNo commit was made."
+}

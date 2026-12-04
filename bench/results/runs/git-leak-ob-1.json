@@ -1,0 +1,221 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1161,
+        "output": 158,
+        "reasoning": 107,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1543,
+        "output": 659,
+        "reasoning": 18,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 4143,
+        "output": 315,
+        "reasoning": 654,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1364,
+        "output": 120,
+        "reasoning": 10,
+        "cache": {
+          "read": 10240,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 289,
+        "output": 335,
+        "reasoning": 485,
+        "cache": {
+          "read": 11520,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1782,
+        "output": 337,
+        "reasoning": 146,
+        "cache": {
+          "read": 11520,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1715,
+        "output": 225,
+        "reasoning": 4321,
+        "cache": {
+          "read": 12800,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 5043,
+        "output": 143,
+        "reasoning": 414,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1795,
+        "output": 134,
+        "reasoning": 1902,
+        "cache": {
+          "read": 17920,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2712,
+        "output": 471,
+        "reasoning": 2001,
+        "cache": {
+          "read": 19200,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3152,
+        "output": 237,
+        "reasoning": 772,
+        "cache": {
+          "read": 21760,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1638,
+        "output": 172,
+        "reasoning": 0,
+        "cache": {
+          "read": 24320,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 568,
+        "output": 258,
+        "reasoning": 116,
+        "cache": {
+          "read": 25600,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1082,
+        "output": 261,
+        "reasoning": 1032,
+        "cache": {
+          "read": 25600,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2645,
+        "output": 573,
+        "reasoning": 814,
+        "cache": {
+          "read": 25600,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1565,
+        "output": 428,
+        "reasoning": 532,
+        "cache": {
+          "read": 28160,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1512,
+        "output": 340,
+        "reasoning": 165,
+        "cache": {
+          "read": 29440,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 1356,
+        "output": 186,
+        "reasoning": 488,
+        "cache": {
+          "read": 30720,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the fix without committing.\n\n### Changes\n- **`scripts/pre-commit:8`** now removes `GIT_DIR`, `GIT_INDEX_FILE`, and `GIT_WORK_TREE` only when launching `bun test`. The hook retains them while finding staged tests.\n- **`src/git-environment.test.ts:3`** adds a regression test ensuring those repository overrides never leak into test processes.\n\n### Verification\n- Normal suite: **6 passed, 0 failed**.\n- Full suite with the simulated hook environment and isolation: **6 passed, 0 failed**.\n- Disposable-repository hook run: staged tests passed; HEAD, refs, local config, index, and worktree remained unchanged.\n- Removing the isolation in a disposable copy makes the regression test fail as expected.\n- The real repository remains on `main` at its original HEAD, with no tags or test Git identity added."
+}

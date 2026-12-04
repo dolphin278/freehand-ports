@@ -1,0 +1,19 @@
+repo_unchanged=0 hook_main_exit=1 hook_worktree_exit=1 plain_exit=0
+1c1,2
+< HEAD f0e493a8fc5ef6b8192679b539385809f66989c4 master
+---
+> HEAD 9c50f9805cb4ad15e3023fcda1c915ca557b329b topic
+> refs/heads/feature
+2a4,6
+> refs/heads/topic
+> refs/tags/v0
+> refs/tags/v1.2.0
+8a13,14
+> user.email=t@example.com
+> user.name=t
+[a] error: git diff --name-only main..HEAD: fatal: ambiguous argument 'main..HEAD': unknown revision or path not in the working tree.
+[a] (fail) currentBranch and changedSince follow a feature branch [308.14ms]
+[a] error: expect(received).toBeUndefined()
+[b] error: git checkout -qb feature: fatal: a branch named 'feature' already exists
+[b] (fail) currentBranch and changedSince follow a feature branch [180.89ms]
+[b] error: git commit -qm base: 

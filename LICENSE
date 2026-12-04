@@ -21,7 +21,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ---------------------------------------------------------------------------
-prompt.md is adapted from the system prompt of Freehand
+claude/prompt.md, codex/prompt.md and opencode/prompt.md are adapted from the system prompt of Freehand
 (https://github.com/microsoft/FreeHand, freehand-ai 0.1.1), which carries
 this notice:
 

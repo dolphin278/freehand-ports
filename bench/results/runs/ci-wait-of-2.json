@@ -1,0 +1,89 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1065,
+        "output": 155,
+        "reasoning": 80,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1492,
+        "output": 197,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1963,
+        "output": 119,
+        "reasoning": 775,
+        "cache": {
+          "read": 1280,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1690,
+        "output": 1502,
+        "reasoning": 1725,
+        "cache": {
+          "read": 2560,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3764,
+        "output": 1351,
+        "reasoning": 29,
+        "cache": {
+          "read": 3840,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2699,
+        "output": 152,
+        "reasoning": 184,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 2463,
+        "output": 126,
+        "reasoning": 798,
+        "cache": {
+          "read": 8960,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the release-gate fix.\n\n- Exported `UNAVAILABLE` from `src/wait-checks.ts`.\n- `latestRun` now returns `UNAVAILABLE` for 5xx responses and connection failures.\n- 4xx responses still throw immediately.\n- `verdict` and `waitChecks` treat unavailable checks as waiting, preserving the existing timeout.\n- Updated tests to cover 5xx, connection failure, 4xx, and timeout behavior.\n\nVerification: `bun test` passes — **3 tests, 15 assertions**. No commit created."
+}

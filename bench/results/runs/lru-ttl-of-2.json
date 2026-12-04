@@ -1,0 +1,89 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1589,
+        "output": 253,
+        "reasoning": 29,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1813,
+        "output": 161,
+        "reasoning": 4,
+        "cache": {
+          "read": 1280,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1280,
+        "output": 2040,
+        "reasoning": 5547,
+        "cache": {
+          "read": 2560,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 10065,
+        "output": 632,
+        "reasoning": 404,
+        "cache": {
+          "read": 2560,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2256,
+        "output": 601,
+        "reasoning": 1216,
+        "cache": {
+          "read": 11520,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3428,
+        "output": 162,
+        "reasoning": 97,
+        "cache": {
+          "read": 12800,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 2068,
+        "output": 153,
+        "reasoning": 44,
+        "cache": {
+          "read": 15360,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the TTL/LRU contract fixes in `src/ttl-lru.ts` and expanded `src/ttl-lru.test.ts`.\n\nKey fixes:\n- Expired entries are swept before every public operation, including `size`, `get`, and `set`.\n- `get()` no longer returns expired values.\n- `set()` now distinguishes expiry from replacement and checks capacity after sweeping.\n- Replaced entries receive fresh TTLs and become most recently used.\n- Eviction callbacks retain the correct reason, value, ordering, and exactly-once behavior.\n- Zero-capacity caches safely remain empty.\n\nValidation: **15 tests pass, 0 failures** with 53 assertions. No commit was created."
+}

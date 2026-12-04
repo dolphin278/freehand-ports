@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 399052,
+      "cached_input_tokens": 375936,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 6959,
+      "reasoning_output_tokens": 3508
+    }
+  ],
+  "result": "Fixed the repository leak. The pre-commit hook now uses the hook’s index to find staged tests, then clears Git’s repository-local variables before launching Bun. The fixture suites also clear those variables when run directly, and both Bun subprocess helpers pass the cleaned environment to Git.\n\nThe new regression test reproduced the leak before the fix: Git created `.git` and an index in a decoy directory. All 6 tests now pass both normally and under a linked-worktree hook environment.\n\nI also ran the actual hook with an alternate index. It selected the staged tests and preserved HEAD, refs, config, and both indexes. The hook now reads NUL-delimited paths so staged filenames with spaces work with the system Bash.\n\nNo commit was made."
+}

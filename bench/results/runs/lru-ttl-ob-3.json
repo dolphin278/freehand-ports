@@ -1,0 +1,113 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 6800,
+        "output": 236,
+        "reasoning": 48,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1933,
+        "output": 114,
+        "reasoning": 8,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1462,
+        "output": 588,
+        "reasoning": 511,
+        "cache": {
+          "read": 7680,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1321,
+        "output": 347,
+        "reasoning": 3057,
+        "cache": {
+          "read": 8960,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3486,
+        "output": 1478,
+        "reasoning": 7,
+        "cache": {
+          "read": 10240,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2452,
+        "output": 542,
+        "reasoning": 419,
+        "cache": {
+          "read": 12800,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2205,
+        "output": 121,
+        "reasoning": 4,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1125,
+        "output": 255,
+        "reasoning": 46,
+        "cache": {
+          "read": 15360,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 3738,
+        "output": 156,
+        "reasoning": 752,
+        "cache": {
+          "read": 15360,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the TTL/LRU contract fixes in `src/ttl-lru.ts`:\n\n- `size` and `get()` now sweep expired entries before inspecting the cache.\n- `set()` sweeps before replacement or capacity decisions.\n- Corrected expiry calculation to use the supplied TTL.\n- Replacing an entry now reports the old value, restarts its TTL, and makes it most recently used.\n- Capacity eviction operates only on live entries.\n\nAdded regression tests in `src/ttl-lru.test.ts` covering TTL boundaries and overrides, recency, sweep ordering, eviction callbacks, and deletion behavior.\n\n**Verification:** `bun test` — 15 passed, 0 failed.  \nNo commit was created."
+}

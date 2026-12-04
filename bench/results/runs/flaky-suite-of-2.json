@@ -1,0 +1,113 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1387,
+        "output": 290,
+        "reasoning": 27,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 850,
+        "output": 142,
+        "reasoning": 6,
+        "cache": {
+          "read": 1280,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 4500,
+        "output": 465,
+        "reasoning": 157,
+        "cache": {
+          "read": 1280,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 5000,
+        "output": 471,
+        "reasoning": 3442,
+        "cache": {
+          "read": 5120,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 5122,
+        "output": 478,
+        "reasoning": 145,
+        "cache": {
+          "read": 8960,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1169,
+        "output": 831,
+        "reasoning": 12,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3387,
+        "output": 451,
+        "reasoning": 24,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2498,
+        "output": 636,
+        "reasoning": 665,
+        "cache": {
+          "read": 16640,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 2759,
+        "output": 246,
+        "reasoning": 196,
+        "cache": {
+          "read": 17920,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Fixed all three causes of the flaky suite:\n\n- **Time-zone-dependent dates:** `src/due-date.ts` now uses UTC getters and `setUTCDate()`, so due dates and overdue checks are independent of the machine’s time zone.\n- **Shared settings mutation:** `loadSettings()` previously mutated the shared defaults with `Object.assign`. It now returns a fresh settings object on every call, preventing overrides and caller mutations from leaking between tests or callers.\n- **Global invoice numbering:** invoice sequencing now belongs to each `createRepository()` instance. The module-global counter was removed, so repositories number invoices independently.\n\nAdded regression tests covering settings purity/object ownership and independent repository numbering. Both regressions fail against the pristine implementation.\n\nVerification completed:\n\n- `bun test` passes under `TZ=UTC`, `TZ=America/Los_Angeles`, and `TZ=Pacific/Kiritimati`.\n- **150 randomized runs passed**: seeds 0–49 in each of those three time zones.\n- Every test file also passes independently.\n- Final suite: **32 tests, 0 failures**.\n- No tests were skipped or focused, and no commit was created."
+}

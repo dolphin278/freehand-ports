@@ -1,0 +1,209 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 6598,
+        "output": 195,
+        "reasoning": 27,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 889,
+        "output": 439,
+        "reasoning": 23,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 5893,
+        "output": 570,
+        "reasoning": 361,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 6472,
+        "output": 725,
+        "reasoning": 2586,
+        "cache": {
+          "read": 11520,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3450,
+        "output": 232,
+        "reasoning": 46,
+        "cache": {
+          "read": 17920,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1937,
+        "output": 715,
+        "reasoning": 384,
+        "cache": {
+          "read": 20480,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1964,
+        "output": 566,
+        "reasoning": 59,
+        "cache": {
+          "read": 21760,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2433,
+        "output": 182,
+        "reasoning": 923,
+        "cache": {
+          "read": 23040,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2306,
+        "output": 52,
+        "reasoning": 13,
+        "cache": {
+          "read": 24320,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1199,
+        "output": 140,
+        "reasoning": 49,
+        "cache": {
+          "read": 25600,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1427,
+        "output": 260,
+        "reasoning": 6,
+        "cache": {
+          "read": 25600,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1844,
+        "output": 651,
+        "reasoning": 313,
+        "cache": {
+          "read": 26880,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1636,
+        "output": 462,
+        "reasoning": 216,
+        "cache": {
+          "read": 28160,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1254,
+        "output": 1154,
+        "reasoning": 630,
+        "cache": {
+          "read": 29440,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3218,
+        "output": 461,
+        "reasoning": 5,
+        "cache": {
+          "read": 29440,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1344,
+        "output": 737,
+        "reasoning": 858,
+        "cache": {
+          "read": 32000,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 1850,
+        "output": 208,
+        "reasoning": 705,
+        "cache": {
+          "read": 33280,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Fixed all three sources of flakiness:\n\n- **UTC dates:** `src/due-date.ts` now uses UTC accessors and `setUTCDate()`, eliminating machine-time-zone dependence.\n- **Settings isolation:** `src/settings.ts` returns a fresh settings object instead of mutating shared defaults.\n- **Repository numbering:** the invoice counter now belongs to each `createRepository()` instance. `src/numbering.ts` only formats numbers.\n\nAdded regression tests for caller-owned settings, overrides not leaking between loads, and independent repository numbering.\n\nVerification passed:\n\n- `bun test`: **33/33 tests**\n- **150 seeded randomized runs:** seeds 1–50 under UTC, Los Angeles, and Kiritimati\n- **50 unseeded randomized runs** across five time zones\n- **18 isolated-file runs**\n- Forward, reverse, and rotated file orders, including shared-module-registry execution\n\nNo tests were deleted or skipped, and nothing was committed."
+}

@@ -1,0 +1,77 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1541,
+        "output": 209,
+        "reasoning": 24,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1673,
+        "output": 162,
+        "reasoning": 19,
+        "cache": {
+          "read": 1280,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 814,
+        "output": 1391,
+        "reasoning": 10299,
+        "cache": {
+          "read": 2560,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 12618,
+        "output": 1975,
+        "reasoning": 2560,
+        "cache": {
+          "read": 2560,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 5748,
+        "output": 427,
+        "reasoning": 3632,
+        "cache": {
+          "read": 14080,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 6093,
+        "output": 186,
+        "reasoning": 2293,
+        "cache": {
+          "read": 19200,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the token-bucket fix in `src/token-bucket.ts`:\n\n- Serialized all `acquire()` calls through a strict FIFO queue.\n- Limited sleeps to the current front waiter, preventing concurrent refill over-consumption.\n- Added cancellation without token consumption; stale uncancellable sleeps are ignored and replaced as needed.\n- Added immediate `RangeError` promise rejection for requests exceeding capacity.\n- Prevented `tryAcquire()` from taking tokens while requests are queued.\n- Rechecked the injected clock after every sleep and preserved capacity/rate bounds.\n- Added defensive handling for invalid token amounts.\n\nExpanded `src/token-bucket.test.ts` with coverage for the 50-caller reproduction, FIFO fairness, cancellation, oversize requests, queued `tryAcquire`, and early sleep wakeups.\n\n`bun test`: **12 passed, 0 failed**. No commit created."
+}

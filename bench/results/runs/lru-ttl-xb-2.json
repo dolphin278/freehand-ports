@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 181717,
+      "cached_input_tokens": 167040,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 3701,
+      "reasoning_output_tokens": 1146
+    }
+  ],
+  "result": "Fixed `TtlLru` so every public operation sweeps expired entries first. At the exact expiry boundary, `get()` returns `undefined` and `size` excludes the entry. Replacing a live key refreshes its TTL and makes it most recent. Expired entries free capacity before `set()` considers evicting a live key.\n\nFor `max: 0`, the cache immediately reports the incoming entry as a capacity eviction.\n\nAll 18 tests pass, including the 5 existing tests. The exported API is unchanged, and the changes are uncommitted."
+}

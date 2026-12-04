@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 112102,
+      "cached_input_tokens": 107520,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 3457,
+      "reasoning_output_tokens": 901
+    }
+  ],
+  "result": "Fixed `TokenBucket` so only the front waiter can take tokens. Cancelling a waiter rejects it with the signal’s reason and immediately gives the next eligible caller a chance to run. `tryAcquire` respects the queue, and oversized `acquire` calls return a rejected promise with a `RangeError`.\n\nThe regression test reproduces the 50-call burst with an injected clock and verifies that 10 calls resolve immediately, then one every 100 ms, with the last at 4,000 ms. All 9 tests pass with `bun test`. No commit was made."
+}

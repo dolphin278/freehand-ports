@@ -1,0 +1,101 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 6750,
+        "output": 203,
+        "reasoning": 57,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2111,
+        "output": 1233,
+        "reasoning": 9570,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 11673,
+        "output": 120,
+        "reasoning": 10,
+        "cache": {
+          "read": 7680,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 358,
+        "output": 460,
+        "reasoning": 1920,
+        "cache": {
+          "read": 19200,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2778,
+        "output": 1599,
+        "reasoning": 0,
+        "cache": {
+          "read": 19200,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1857,
+        "output": 120,
+        "reasoning": 2,
+        "cache": {
+          "read": 21760,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 774,
+        "output": 271,
+        "reasoning": 1176,
+        "cache": {
+          "read": 23040,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 6261,
+        "output": 154,
+        "reasoning": 571,
+        "cache": {
+          "read": 23040,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Implemented the throttle fix in `src/token-bucket.ts`:\n\n- Added strict FIFO scheduling with only the queue head consuming tokens.\n- Prevented concurrent waiters from over-granting beyond the refill budget.\n- Added cancellation cleanup without token consumption or delayed successors.\n- Added stale-sleep protection for uncancellable sleeps.\n- Enforced immediate asynchronous `RangeError` rejection for oversized requests.\n- Made `tryAcquire` refuse tokens whenever callers are queued.\n\nExpanded `src/token-bucket.test.ts` with coverage for the 50-request reproduction, fairness, cancellation, stale wakeups, oversized requests, and queued `tryAcquire`.\n\n`bun test`: **12 passed, 0 failed**. No commit created."
+}

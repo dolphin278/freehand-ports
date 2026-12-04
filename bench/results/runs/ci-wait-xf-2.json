@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 22165,
+      "cached_input_tokens": 12288,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1080,
+      "reasoning_output_tokens": 119
+    }
+  ],
+  "result": "`latestRun` now returns the exported `UNAVAILABLE` constant on HTTP 5xx responses or failed connections. `verdict` treats it as waiting, so the gate retries within its existing 30-minute bound and never releases on an unavailable check. HTTP 4xx responses still fail immediately.\n\nUpdated `src/wait-checks.test.ts` to cover retries, recovery, timeout, and 4xx handling. `bun test` passes: 3 tests, 0 failures. No commit was made."
+}

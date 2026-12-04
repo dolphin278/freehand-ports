@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 15110,
+      "cached_input_tokens": 7424,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 1709,
+      "reasoning_output_tokens": 204
+    }
+  ],
+  "result": "Fixed `parseCsv` in `src/csv.ts` without changing its interface. It now preserves delimiters and line breaks inside quoted fields, decodes doubled quotes, and handles CRLF and trailing newlines without adding a phantom row. It also strips a leading BOM and reports unterminated quoted fields.\n\nAdded regression tests in `src/csv.test.ts`, including header row numbering and duplicate header names. `bun test` passes all 14 tests. No commit was made."
+}

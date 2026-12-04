@@ -1,0 +1,12 @@
+{
+  "turns": [
+    {
+      "input_tokens": 374734,
+      "cached_input_tokens": 356864,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 5704,
+      "reasoning_output_tokens": 2715
+    }
+  ],
+  "result": "The hook now uses its Git environment to find staged tests, then clears Git’s repository-local variables before launching Bun. Direct `bun test` runs also clear those variables, and both Bun subprocess helpers explicitly pass the cleaned environment. I also replaced `mapfile` so the hook runs with macOS Bash.\n\nThe regression test reproduced the original leak before the fix. All six tests now pass normally, under a linked worktree’s hook environment, and through the hook itself. I verified that HEAD, refs, repository config, and both index files stayed unchanged. No commit was made."
+}

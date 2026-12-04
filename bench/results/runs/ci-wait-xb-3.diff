@@ -1,0 +1,140 @@
+diff --git a/src/wait-checks.test.ts b/src/wait-checks.test.ts
+index c52e8be..5aef9cc 100644
+--- a/src/wait-checks.test.ts
++++ b/src/wait-checks.test.ts
+@@ -1,5 +1,5 @@
+ import { expect, test } from "bun:test";
+-import { type CheckRun, latestRun, verdict, waitChecks } from "./wait-checks.ts";
++import { type CheckRun, latestRun, UNAVAILABLE, verdict, waitChecks } from "./wait-checks.ts";
+ 
+ const done = (conclusion: string): CheckRun => ({ status: "completed", conclusion });
+ const busy: CheckRun = { status: "in_progress", conclusion: "" };
+@@ -8,6 +8,8 @@ test("verdict: green only when every check succeeded", () => {
+   expect(verdict(new Map([["ci", done("success")], ["lint", done("success")]]))).toEqual({ kind: "green" });
+   expect(verdict(new Map([["ci", done("success")], ["lint", busy]]))).toEqual({ kind: "waiting", on: ["lint"] });
+   expect(verdict(new Map([["ci", undefined]]))).toEqual({ kind: "waiting", on: ["ci"] });
++  expect(verdict(new Map<string, CheckRun | typeof UNAVAILABLE>([["ci", done("success")], ["lint", UNAVAILABLE]])))
++    .toEqual({ kind: "waiting", on: ["lint"] });
+   expect(verdict(new Map([["ci", done("failure")]]))).toEqual({ kind: "red", why: "ci: failure" });
+   expect(verdict(new Map([["ci", done("skipped")]]))).toEqual({ kind: "red", why: "ci: skipped" });
+ });
+@@ -22,12 +24,24 @@ test("waitChecks: polls until green, stops on red, gives up after the bound", as
+   expect(said).toEqual(["not releasing: ci: failure", "not releasing: still waiting on ci after 1 min"]);
+ });
+ 
+-test("latestRun reads the newest run by name and throws on an HTTP error", async () => {
++test("waitChecks retries an unavailable check and times out if it stays unavailable", async () => {
++  let polls = 0;
++  const sleep = async () => {};
++  const said: string[] = [];
++  const say = (s: string) => said.push(s);
++  expect(await waitChecks(async () => (++polls === 1 ? UNAVAILABLE : done("success")), ["ci"], say, sleep)).toBe(true);
++  expect(polls).toBe(2);
++  expect(await waitChecks(async () => UNAVAILABLE, ["ci"], say, sleep)).toBe(false);
++  expect(said).toEqual(["not releasing: still waiting on ci after 30 min"]);
++});
++
++test("latestRun reads the newest run, treats 5xx as unavailable, and throws on 4xx", async () => {
+   const server = Bun.serve({
+     port: 0,
+     fetch(req) {
+       const u = new URL(req.url);
+       if (u.searchParams.get("check_name") === "down") return new Response("", { status: 500 });
++      if (u.searchParams.get("check_name") === "forbidden") return new Response("", { status: 403 });
+       if (u.searchParams.get("check_name") === "none") return Response.json({ check_runs: [] });
+       return Response.json({ check_runs: [{ status: "completed", conclusion: "success" }] });
+     },
+@@ -36,8 +50,16 @@ test("latestRun reads the newest run by name and throws on an HTTP error", async
+     const api = `http://localhost:${server.port}`;
+     expect(await latestRun(api, "t", "abc", "ci")).toEqual(done("success"));
+     expect(await latestRun(api, "t", "abc", "none")).toBeUndefined();
+-    expect(latestRun(api, "t", "abc", "down")).rejects.toThrow("HTTP 500");
++    expect(await latestRun(api, "t", "abc", "down")).toBe(UNAVAILABLE);
++    await expect(latestRun(api, "t", "abc", "forbidden")).rejects.toThrow("HTTP 403");
+   } finally {
+     server.stop(true);
+   }
+ });
++
++test("latestRun returns UNAVAILABLE when the connection fails", async () => {
++  const server = Bun.serve({ port: 0, fetch: () => new Response() });
++  const api = `http://localhost:${server.port}`;
++  await server.stop(true);
++  expect(await latestRun(api, "t", "abc", "ci")).toBe(UNAVAILABLE);
++});
+diff --git a/src/wait-checks.ts b/src/wait-checks.ts
+index c9b78d5..447a84a 100644
+--- a/src/wait-checks.ts
++++ b/src/wait-checks.ts
+@@ -8,17 +8,21 @@
+ /** One check run as the hosting API reports it; `conclusion` is "" until the run completes. */
+ export type CheckRun = { readonly status: string; readonly conclusion: string };
+ 
++/** The hosting API could not be reached or returned a server error. */
++export const UNAVAILABLE = Symbol("UNAVAILABLE");
++type RunResult = CheckRun | typeof UNAVAILABLE | undefined;
++
+ /** Where a set of checks stands. */
+ export type Verdict =
+   | { readonly kind: "green" }
+   | { readonly kind: "waiting"; readonly on: readonly string[] }
+   | { readonly kind: "red"; readonly why: string };
+ 
+-/** The verdict for each named check's newest run (`undefined`: none has started yet, so it waits). */
+-export function verdict(runs: ReadonlyMap<string, CheckRun | undefined>): Verdict {
++/** Checks with missing, unavailable, or unfinished runs keep the gate waiting. */
++export function verdict(runs: ReadonlyMap<string, RunResult>): Verdict {
+   const on: string[] = [];
+   for (const [name, run] of runs) {
+-    if (run === undefined || run.status !== "completed") on.push(name);
++    if (run === undefined || run === UNAVAILABLE || run.status !== "completed") on.push(name);
+     else if (run.conclusion !== "success") return { kind: "red", why: `${name}: ${run.conclusion}` };
+   }
+   return on.length === 0 ? { kind: "green" } : { kind: "waiting", on };
+@@ -28,12 +32,24 @@ const field = (o: unknown, k: string): unknown =>
+   typeof o === "object" && o !== null ? Reflect.get(o, k) : undefined;
+ const str = (v: unknown): string => (typeof v === "string" ? v : "");
+ 
+-/** The newest run of check `name` on commit `sha`, or undefined if none exists. A failed request throws. */
+-export async function latestRun(api: string, token: string, sha: string, name: string): Promise<CheckRun | undefined> {
++/** The newest run, undefined if none exists, or UNAVAILABLE on a connection failure or HTTP 5xx. */
++export async function latestRun(api: string, token: string, sha: string, name: string): Promise<RunResult> {
+   const url = `${api}/commits/${sha}/check-runs?check_name=${encodeURIComponent(name)}&filter=latest`;
+-  const r = await fetch(url, { headers: { authorization: `Bearer ${token}`, accept: "application/json" } });
++  let r: Response;
++  try {
++    r = await fetch(url, { headers: { authorization: `Bearer ${token}`, accept: "application/json" } });
++  } catch {
++    return UNAVAILABLE;
++  }
++  if (r.status >= 500 && r.status < 600) return UNAVAILABLE;
+   if (!r.ok) throw new Error(`check-runs for ${name}: HTTP ${r.status}`);
+-  const body: unknown = await r.json();
++  let payload: string;
++  try {
++    payload = await r.text();
++  } catch {
++    return UNAVAILABLE;
++  }
++  const body: unknown = JSON.parse(payload);
+   const runs = field(body, "check_runs");
+   const first: unknown = Array.isArray(runs) ? runs[0] : undefined;
+   return first === undefined ? undefined : { status: str(field(first, "status")), conclusion: str(field(first, "conclusion")) };
+@@ -41,7 +57,7 @@ export async function latestRun(api: string, token: string, sha: string, name: s
+ 
+ /** Poll every `everyMs` until green (true), red, or `forMs` elapsed (false). */
+ export async function waitChecks(
+-  read: (name: string) => Promise<CheckRun | undefined>,
++  read: (name: string) => Promise<RunResult>,
+   names: readonly string[],
+   say: (s: string) => void,
+   sleep: (ms: number) => Promise<void>,
+@@ -49,7 +65,7 @@ export async function waitChecks(
+   everyMs = 20_000,
+ ): Promise<boolean> {
+   for (let waited = 0; ; waited += everyMs) {
+-    const runs = new Map<string, CheckRun | undefined>();
++    const runs = new Map<string, RunResult>();
+     for (const n of names) runs.set(n, await read(n));
+     const v = verdict(runs);
+     if (v.kind === "green") return true;

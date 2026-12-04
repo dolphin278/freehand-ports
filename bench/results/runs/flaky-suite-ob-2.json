@@ -1,0 +1,149 @@
+{
+  "steps": [
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 6596,
+        "output": 313,
+        "reasoning": 102,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1316,
+        "output": 946,
+        "reasoning": 17,
+        "cache": {
+          "read": 6400,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 6061,
+        "output": 874,
+        "reasoning": 1380,
+        "cache": {
+          "read": 7680,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 6898,
+        "output": 165,
+        "reasoning": 503,
+        "cache": {
+          "read": 12800,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 1232,
+        "output": 918,
+        "reasoning": 2731,
+        "cache": {
+          "read": 19200,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 4948,
+        "output": 312,
+        "reasoning": 181,
+        "cache": {
+          "read": 19200,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2335,
+        "output": 812,
+        "reasoning": 682,
+        "cache": {
+          "read": 23040,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2672,
+        "output": 212,
+        "reasoning": 0,
+        "cache": {
+          "read": 24320,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 362,
+        "output": 468,
+        "reasoning": 64,
+        "cache": {
+          "read": 26880,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 2502,
+        "output": 1510,
+        "reasoning": 955,
+        "cache": {
+          "read": 26880,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "tool-calls",
+      "tokens": {
+        "input": 3878,
+        "output": 723,
+        "reasoning": 942,
+        "cache": {
+          "read": 28160,
+          "write": 0
+        }
+      }
+    },
+    {
+      "reason": "stop",
+      "tokens": {
+        "input": 1980,
+        "output": 347,
+        "reasoning": 347,
+        "cache": {
+          "read": 32000,
+          "write": 0
+        }
+      }
+    }
+  ],
+  "result": "Fixed all three root causes in the library:\n\n- **Time-zone-dependent dates — `src/due-date.ts`**\n  - Replaced local-time getters and `setDate()` with UTC equivalents.\n  - `dueDate()` and `isOverdue()` now operate exclusively on UTC calendar dates, independent of the machine’s time zone.\n\n- **Shared, mutated settings — `src/settings.ts`**\n  - `Object.assign(defaults, overrides)` was permanently changing the defaults and returning the same object on every call.\n  - `loadSettings()` now returns a fresh object without modifying the defaults, so previous loads and caller mutations cannot affect later results.\n\n- **Global invoice numbering — `src/repository.ts`, `src/numbering.ts`**\n  - Removed the module-global counter.\n  - Each `createRepository()` now owns its counter, including when additions to multiple repositories are interleaved.\n\nAdded regressions in `src/settings.test.ts` and `src/repository.test.ts`. These tests were confirmed to fail against a pristine copy of the original library.\n\n### Verification\n\n- `bun test`: **33 passed, 0 failed**\n- **300 randomized runs**: seeds 1–100 under `UTC`, `America/Los_Angeles`, and `Pacific/Kiritimati` — all passed.\n- 15 additional randomized runs across extreme, fractional-offset, and DST-observing zones — all passed.\n- Normal, reversed, and interleaved test-file orders under all three requested zones — all passed.\n- Every test file run alone under all three requested zones — all passed.\n- No tests skipped or deleted; no commit created."
+}
