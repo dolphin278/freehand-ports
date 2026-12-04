@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""claude-freehand-memory: claude-freehand where the model can edit its own conversation.
+
+Claude Code runs one short segment at a time (`claude -p --max-turns N`), then exits. The runner reads the updated
+session file, checks it is well-formed, snapshots it, and resumes it with one [harness] status line. Between
+segments the model's memory_* edits (claude/memory/memory_mcp.py) are what it sees: Claude Code rebuilds the
+conversation from the session file on every resume, and a live process never re-reads it.
+
+usage: claude-freehand-memory -p "<task>" [--segment-turns N] [--max-segments N] [--max-cost USD]
+                              [--log-dir DIR] [any other claude flags, e.g. --model, --effort]
+stdout: one JSON result line like `claude -p --output-format json`; progress goes to stderr.
+"""
+import argparse, json, os, subprocess, sys, tempfile, time, uuid
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE / "memory"))
+import memory_core as M  # noqa: E402
+
+ap = argparse.ArgumentParser(allow_abbrev=False, add_help=False)
+ap.add_argument("-p", "--print", dest="task", required=True)
+ap.add_argument("--segment-turns", type=int, default=1)
+ap.add_argument("--max-segments", type=int, default=200)
+ap.add_argument("--max-cost", type=float, default=None)
+ap.add_argument("--log-dir", default=None)
+ap.add_argument("--claude", default="claude")
+opts, passthrough = ap.parse_known_args()
+for bad in ("--output-format", "--resume", "-r", "--session-id", "--continue", "-c", "--max-turns", "--tools", "--mcp-config"):
+    if bad in passthrough:
+        sys.exit(f"claude-freehand-memory manages {bad} itself")
+
+sid = str(uuid.uuid4())
+logdir = Path(opts.log_dir) if opts.log_dir else None
+if logdir:
+    logdir.mkdir(parents=True, exist_ok=True)
+cfg = Path(tempfile.mkdtemp()) / "mcp.json"
+cfg.write_text(json.dumps({"mcpServers": {"memory": {"command": sys.executable, "args": [str(HERE / "memory" / "memory_mcp.py")]}}}))
+env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_SESSION_ID"}
+
+
+def log(s):
+    print(s, file=sys.stderr, flush=True)
+
+
+def run_segment(message, first):
+    cmd = [opts.claude, "-p", message, "--max-turns", str(opts.segment_turns), "--output-format", "json",
+           "--system-prompt-file", str(HERE / "prompt.memory.md"), "--tools", "Bash", "--allowedTools", "Bash,mcp__memory__*",
+           "--setting-sources", "", "--strict-mcp-config", "--mcp-config", str(cfg),
+           *(["--session-id", sid] if first else ["--resume", sid]), *passthrough]
+    r = subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    lines = [l for l in r.stdout.splitlines() if l.strip()]
+    try:
+        return json.loads(lines[-1])
+    except (IndexError, json.JSONDecodeError):
+        sys.exit(f"claude produced no result (exit {r.returncode}):\n{r.stderr[-800:]}")
+
+
+def last_context(t):
+    ctx = 0
+    for l in t.lines:
+        u = (l.obj.get("message") or {}).get("usage") if l.obj.get("type") == "assistant" else None
+        if u and not str((l.obj["message"].get("id") or "")).startswith("msg_mem"):
+            ctx = sum(u.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+    return ctx
+
+
+start = time.time()
+tot = {"in": 0, "cached": 0, "write": 0, "out": 0, "cost": 0.0}
+seen_ids, seen_edits = set(), set()
+message, final = opts.task, None
+for seg in range(1, opts.max_segments + 1):
+    d = run_segment(message, seg == 1)
+    u = d.get("usage") or {}
+    tot["in"] += u.get("input_tokens") or 0
+    tot["cached"] += u.get("cache_read_input_tokens") or 0
+    tot["write"] += u.get("cache_creation_input_tokens") or 0
+    tot["out"] += u.get("output_tokens") or 0
+    tot["cost"] += d.get("total_cost_usd") or 0.0
+    # The runner's chance to read the updated session file.
+    path = M.find_transcript(sid)
+    t = M.Transcript(path.read_text(encoding="utf-8"))
+    problems = M.validate(t)
+    if problems:
+        log(f"[runner] WARNING session file does not validate after segment {seg}:\n  - " + "\n  - ".join(problems[:5]))
+    if logdir:
+        (logdir / f"segment-{seg:03d}.jsonl").write_text(t.dumps())
+    for l in t.lines:
+        m = l.obj.get("message") or {}
+        if l.obj.get("type") == "assistant" and m.get("id") and not str(m["id"]).startswith("msg_mem"):
+            seen_ids.add(m["id"])
+    bdir = M.BACKUP_DIR / sid
+    edits = []
+    for f in sorted(bdir.glob("*.meta.json")) if bdir.exists() else []:
+        if f.name not in seen_edits:
+            seen_edits.add(f.name)
+            edits.append(json.loads(f.read_text()).get("op", "edit"))
+    footer = (f"[harness] segment {seg} | turn {len(seen_ids)} | context {last_context(t)} tokens | total in {tot['in'] + tot['cached'] + tot['write']} "
+              f"(cached {tot['cached']}) out {tot['out']} | ${tot['cost']:.2f} | {(time.time() - start) / 60:.1f} min elapsed")
+    if edits:
+        footer += " | memory edits applied: " + "; ".join(edits)
+    log(footer + f" | {d.get('subtype')}")
+    if d.get("subtype") != "error_max_turns":
+        final = d
+        break
+    if opts.max_cost is not None and tot["cost"] >= opts.max_cost:
+        final = {"subtype": "error_max_cost", "is_error": True, "result": None}
+        break
+    message = footer
+else:
+    final = {"subtype": "error_max_segments", "is_error": True, "result": None}
+
+print(json.dumps({"type": "result", "subtype": final.get("subtype"), "is_error": bool(final.get("is_error")), "result": final.get("result"),
+                  "num_turns": len(seen_ids), "segments": seg, "total_cost_usd": tot["cost"], "session_id": sid,
+                  "usage": {"input_tokens": tot["in"], "cache_read_input_tokens": tot["cached"],
+                            "cache_creation_input_tokens": tot["write"], "output_tokens": tot["out"]}}))
+sys.exit(1 if final.get("is_error") else 0)

@@ -89,7 +89,7 @@ def opencode():
 
 
 try:
-    r = {"fh": freehand, "cb": claude, "cf": claude, "xb": codex, "xf": codex, "ob": opencode, "of": opencode}[arm]()
+    r = {"fh": freehand, "cb": claude, "cf": claude, "cm": claude, "xb": codex, "xf": codex, "ob": opencode, "of": opencode}[arm]()
 except Exception:
     r = None
 print(json.dumps(r))

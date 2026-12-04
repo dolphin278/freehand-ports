@@ -3,6 +3,8 @@
 #   fh  FreeHand (Docker image `freehand-bench`, model calls through ./proxy.ts on :8787)
 #   cb  Claude Code, default prompt and tools, no user/project settings, no MCP
 #   cf  Claude Code via ../claude/claude-freehand
+#   cm  Claude Code via ../claude/claude-freehand-memory (claude-freehand, and the model can edit its own
+#       conversation; run in segments of one turn, session file read and checked between segments)
 #   xb  Codex, default prompt and tools (../codex/codex-freehand --stock: same isolation, no user config)
 #   xf  Codex via ../codex/codex-freehand
 #   ob  OpenCode, default `build` agent (../opencode/opencode-stock: same isolation, no user config)
@@ -34,6 +36,9 @@ case "$arm" in
   cf)
     (cd "$dir" && "$BENCH/../claude/claude-freehand" -p "$prompt" --model claude-opus-5-5 --effort high \
       --output-format json < /dev/null > "$out/$id.out" 2> "$out/$id.err") ;;
+  cm)
+    (cd "$dir" && "$BENCH/../claude/claude-freehand-memory" -p "$prompt" --model claude-opus-5-5 --effort high \
+      --log-dir "$out/$id.segments" < /dev/null > "$out/$id.out" 2> "$out/$id.err") ;;
   xb|xf)
     stock=(); [ "$arm" = xb ] && stock=(--stock)
     (cd "$dir" && FREEHAND_CODEX_HOME="$dir.codex" FREEHAND_PRICES=8,0.4,40 "$BENCH/../codex/codex-freehand" ${stock[@]+"${stock[@]}"} exec --json \
