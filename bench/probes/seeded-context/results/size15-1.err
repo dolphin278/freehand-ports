@@ -1,0 +1,3 @@
+[harness] segment 1 | turn 17 | context 69724 tokens | total in 69724 (cached 4114) out 692 | $0.54 | 0.2 min elapsed | error_max_turns
+[harness] segment 2 | turn 18 | context 76114 tokens | total in 145838 (cached 73836) out 1610 | $0.62 | 0.4 min elapsed | error_max_turns
+[harness] segment 3 | turn 19 | context 77579 tokens | total in 223417 (cached 149948) out 2251 | $0.66 | 0.5 min elapsed | success

@@ -1,0 +1,4 @@
+{"run":"fhword30-2","prompt":"prompt.memory.freehand.md","secs":52,"exit":0,"pass":true,"cost":0.3280946,"turns":39,"segments_with_edits":1}
+{"run":"fhword30-1","prompt":"prompt.memory.freehand.md","secs":56,"exit":0,"pass":true,"cost":0.2827488,"turns":39,"segments_with_edits":1}
+{"run":"current30-1","prompt":"prompt.memory.md","secs":57,"exit":0,"pass":true,"cost":0.28775639999999997,"turns":39,"segments_with_edits":1}
+{"run":"current30-2","prompt":"prompt.memory.md","secs":67,"exit":0,"pass":true,"cost":0.33117,"turns":43,"segments_with_edits":1}

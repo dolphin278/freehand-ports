@@ -1,0 +1,4 @@
+[harness] segment 1 | turn 32 | context 131682 tokens | total in 131682 (cached 0) out 1309 | $1.08 | 0.2 min elapsed | error_max_turns
+[harness] segment 2 | turn 33 | context 136064 tokens | total in 267746 (cached 131680) out 1658 | $1.15 | 0.3 min elapsed | error_max_turns
+[harness] segment 3 | turn 34 | context 136671 tokens | total in 404417 (cached 267740) out 2371 | $1.19 | 0.5 min elapsed | error_max_turns
+[harness] segment 4 | turn 35 | context 137598 tokens | total in 542015 (cached 404407) out 2766 | $1.24 | 0.6 min elapsed | success

@@ -7,7 +7,7 @@ segments the model's memory_* edits (claude/memory/memory_mcp.py) are what it se
 conversation from the session file on every resume, and a live process never re-reads it.
 
 usage: claude-freehand-memory -p "<task>" [--segment-turns N] [--max-segments N] [--max-cost USD]
-                              [--log-dir DIR] [any other claude flags, e.g. --model, --effort]
+                              [--log-dir DIR] [--prompt FILE] [any other claude flags, e.g. --model, --effort]
 stdout: one JSON result line like `claude -p --output-format json`; progress goes to stderr.
 """
 import argparse, json, os, subprocess, sys, tempfile, time, uuid
@@ -23,13 +23,15 @@ ap.add_argument("--segment-turns", type=int, default=1)
 ap.add_argument("--max-segments", type=int, default=200)
 ap.add_argument("--max-cost", type=float, default=None)
 ap.add_argument("--log-dir", default=None)
+ap.add_argument("--prompt", default=str(HERE / "prompt.memory.md"), help="system prompt file")
 ap.add_argument("--claude", default="claude")
+ap.add_argument("--resume-session", default=None, help="continue an existing session (its history is the starting point; -p is then only recorded, not sent)")
 opts, passthrough = ap.parse_known_args()
 for bad in ("--output-format", "--resume", "-r", "--session-id", "--continue", "-c", "--max-turns", "--tools", "--mcp-config"):
     if bad in passthrough:
         sys.exit(f"claude-freehand-memory manages {bad} itself")
 
-sid = str(uuid.uuid4())
+sid = opts.resume_session or str(uuid.uuid4())
 logdir = Path(opts.log_dir) if opts.log_dir else None
 if logdir:
     logdir.mkdir(parents=True, exist_ok=True)
@@ -44,7 +46,7 @@ def log(s):
 
 def run_segment(message, first):
     cmd = [opts.claude, "-p", message, "--max-turns", str(opts.segment_turns), "--output-format", "json",
-           "--system-prompt-file", str(HERE / "prompt.memory.md"), "--tools", "Bash", "--allowedTools", "Bash,mcp__memory__*",
+           "--system-prompt-file", opts.prompt, "--tools", "Bash", "--allowedTools", "Bash,mcp__memory__*",
            "--setting-sources", "", "--strict-mcp-config", "--mcp-config", str(cfg),
            *(["--session-id", sid] if first else ["--resume", sid]), *passthrough]
     r = subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
@@ -65,11 +67,19 @@ def last_context(t):
 
 
 start = time.time()
+
 tot = {"in": 0, "cached": 0, "write": 0, "out": 0, "cost": 0.0}
 seen_ids, seen_edits = set(), set()
 message, final = opts.task, None
+if opts.resume_session:  # start from the existing history: the first message is a status line like any other segment
+    t0 = M.Transcript(M.find_transcript(sid).read_text(encoding="utf-8"))
+    for l in t0.lines:
+        m0 = l.obj.get("message") or {}
+        if l.obj.get("type") == "assistant" and m0.get("id") and not str(m0["id"]).startswith("msg_mem"):
+            seen_ids.add(m0["id"])
+    message = f"[harness] segment 0 | turn {len(seen_ids)} | context {last_context(t0)} tokens | total in 0 (cached 0) out 0 | $0.00 | 0.0 min elapsed"
 for seg in range(1, opts.max_segments + 1):
-    d = run_segment(message, seg == 1)
+    d = run_segment(message, seg == 1 and not opts.resume_session)
     # Claude Code restores its cost counters from the session file on resume, so total_cost_usd and modelUsage are
     # running totals for the whole session: take the latest, never add segments up. (`usage` is the last call only.)
     mu = d.get("modelUsage") or {}

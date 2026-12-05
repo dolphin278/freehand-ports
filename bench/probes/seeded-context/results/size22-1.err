@@ -1,0 +1,5 @@
+[harness] segment 1 | turn 24 | context 99323 tokens | total in 99323 (cached 4114) out 1427 | $0.79 | 0.3 min elapsed | error_max_turns
+[harness] segment 2 | turn 25 | context 102748 tokens | total in 202071 (cached 103435) out 2290 | $0.86 | 0.5 min elapsed | memory edits applied: replaced messages #2..#46 with one summary message | error_max_turns
+[harness] segment 3 | turn 26 | context 9729 tokens | total in 211800 (cached 107549) out 2517 | $0.91 | 0.5 min elapsed | error_max_turns
+[harness] segment 4 | turn 27 | context 17496 tokens | total in 229296 (cached 117274) out 3169 | $0.98 | 0.6 min elapsed | error_max_turns
+[harness] segment 5 | turn 28 | context 18780 tokens | total in 248076 (cached 134768) out 3614 | $1.01 | 0.7 min elapsed | success
