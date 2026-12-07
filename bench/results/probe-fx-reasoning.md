@@ -30,4 +30,4 @@ Responses (same order): `rd` = response contained `reasoning_details`, `rtok` = 
 
 Reading: every response that reasoned was sent back, encrypted, on every later request (the count of assistant messages with reasoning grows by one after each reasoning response: 1, 2, 3, 3, 3, 4). Reasoning was 1,792 of the trial's 3,862 output tokens, so most of the output was visible text and tool calls. The cause of the larger output is not isolated.
 
-The logging proxy was a temporary copy of `proxy.ts` with two `appendFileSync` lines added; it was not kept. The trial's usage line is in `results.jsonl` (`ci-wait-fx-0`), and its calls are in `fh-calls.jsonl`.
+The logging proxy was a temporary copy of `proxy.ts` with two `appendFileSync` lines added; it and its two log files were deleted after the trial, and the lines above are copied from the session output where they were printed. The trial's usage line is in `results.jsonl` (`ci-wait-fx-0`), and its calls are in `fh-calls.jsonl`.
