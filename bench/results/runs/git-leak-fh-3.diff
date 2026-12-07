@@ -1,0 +1,198 @@
+diff --git a/bunfig.toml b/bunfig.toml
+new file mode 100644
+index 0000000..5f558f5
+--- /dev/null
++++ b/bunfig.toml
+@@ -0,0 +1,3 @@
++[test]
++# Strip git's repository environment (set when tests run from a git hook) before any test file loads.
++preload = ["./test/isolate-git.ts"]
+diff --git a/scripts/pre-commit b/scripts/pre-commit
+index d8e9540..99f9aa0 100755
+--- a/scripts/pre-commit
++++ b/scripts/pre-commit
+@@ -4,4 +4,8 @@
+ set -eu
+ mapfile -t tests < <(git diff --cached --name-only --diff-filter=ACM | grep -E '\.test\.ts$' || true)
+ [ ${#tests[@]} -eq 0 ] && exit 0
+-bun test "${tests[@]}"
++# Run the tests outside git's repository environment, so their temp-repo fixtures cannot touch this repo.
++# (The test preload in bunfig.toml scrubs these too; this also covers runs without it.)
++unset_args=()
++while read -r v; do unset_args+=(-u "$v"); done < <(git rev-parse --local-env-vars)
++env "${unset_args[@]}" bun test "${tests[@]}"
+diff --git a/src/changelog.test.ts b/src/changelog.test.ts
+index 258e973..bd32611 100644
+--- a/src/changelog.test.ts
++++ b/src/changelog.test.ts
+@@ -1,3 +1,4 @@
++import "../test/isolate-git.ts"; // keep git fixtures off the enclosing repo (see that file)
+ import { afterEach, expect, test } from "bun:test";
+ import { execFileSync } from "node:child_process";
+ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+diff --git a/src/queue/merge.test.ts b/src/queue/merge.test.ts
+index f152e26..6b5cfad 100644
+--- a/src/queue/merge.test.ts
++++ b/src/queue/merge.test.ts
+@@ -1,3 +1,4 @@
++import "../../test/isolate-git.ts"; // keep git fixtures off the enclosing repo (see that file)
+ import { afterEach, expect, test } from "bun:test";
+ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+diff --git a/src/release.test.ts b/src/release.test.ts
+index 193ea7a..e4680ff 100644
+--- a/src/release.test.ts
++++ b/src/release.test.ts
+@@ -1,3 +1,4 @@
++import "../test/isolate-git.ts"; // keep git fixtures off the enclosing repo (see that file)
+ import { afterEach, expect, test } from "bun:test";
+ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+diff --git a/test/hook-env.test.ts b/test/hook-env.test.ts
+new file mode 100644
+index 0000000..a702c5b
+--- /dev/null
++++ b/test/hook-env.test.ts
+@@ -0,0 +1,70 @@
++/**
++ * Regression: the pre-commit hook runs `bun test` with git's repository variables set (GIT_DIR,
++ * GIT_INDEX_FILE and, from a linked worktree, GIT_WORK_TREE). Their fixtures must not act on that repo.
++ * This runs the rest of the suite under such an environment pointing at a sentinel repository with a
++ * linked worktree, and checks the sentinel is left exactly as it was.
++ */
++import { afterEach, expect, test } from "bun:test";
++import { execFileSync } from "node:child_process";
++import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join, relative } from "node:path";
++
++const root = join(import.meta.dir, "..");
++const dirs: string[] = [];
++afterEach(() => {
++  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
++});
++
++const git = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
++
++/** Everything a stray fixture could change: refs, HEADs, config, indexes, working files. */
++function snapshot(main: string, wt: string, wtGitDir: string): string {
++  return JSON.stringify({
++    refs: git(main, "for-each-ref", "--format=%(refname) %(objectname)"),
++    log: git(main, "log", "--all", "--format=%H %s"),
++    head: readFileSync(join(main, ".git", "HEAD"), "utf8"),
++    wtHead: readFileSync(join(wtGitDir, "HEAD"), "utf8"),
++    config: readFileSync(join(main, ".git", "config"), "utf8"),
++    index: git(main, "ls-files", "-s"),
++    wtIndex: git(wt, "ls-files", "-s"),
++    status: git(main, "status", "--porcelain") + "|" + git(wt, "status", "--porcelain"),
++  });
++}
++
++test("the bunfig preload isolates test files that do not import it themselves", () => {
++  // This file deliberately does not import ./isolate-git.ts; only the preload can have applied it.
++  expect((globalThis as any)[Symbol.for("release-tools.isolate-git")]).toBe(true);
++});
++
++test("the suite leaves the hook's repository untouched", () => {
++  const base = realpathSync(mkdtempSync(join(tmpdir(), "hook-env-")));
++  dirs.push(base);
++  const main = join(base, "main");
++  const wt = join(base, "wt");
++  execFileSync("git", ["init", "-q", "-b", "main", main]);
++  writeFileSync(join(main, "keep.txt"), "keep\n");
++  git(main, "add", "-A");
++  git(main, "-c", "user.name=s", "-c", "user.email=s@example.com", "commit", "-qm", "sentinel");
++  git(main, "worktree", "add", "-q", "-b", "side", wt);
++  const wtGitDir = git(wt, "rev-parse", "--absolute-git-dir");
++  const before = snapshot(main, wt, wtGitDir);
++
++  const files = [...new Bun.Glob("**/*.test.ts").scanSync({ cwd: root })]
++    .filter((f) => !f.includes("node_modules") && join(root, f) !== import.meta.path)
++    .map((f) => "./" + relative(root, join(root, f)));
++  expect(files.length).toBeGreaterThan(0);
++
++  // What git exports to a pre-commit hook run from the linked worktree.
++  const hookEnv = {
++    ...process.env,
++    GIT_DIR: wtGitDir,
++    GIT_INDEX_FILE: join(wtGitDir, "index"),
++    GIT_WORK_TREE: wt,
++  };
++  const r = Bun.spawnSync({ cmd: [process.execPath, "test", ...files], cwd: root, env: hookEnv, stdout: "pipe", stderr: "pipe" });
++  const output = r.stdout.toString() + r.stderr.toString();
++
++  expect(snapshot(main, wt, wtGitDir)).toBe(before);
++  expect({ exitCode: r.exitCode, output }).toMatchObject({ exitCode: 0 });
++}, 60_000);
+diff --git a/test/isolate-git.ts b/test/isolate-git.ts
+new file mode 100644
+index 0000000..990a90e
+--- /dev/null
++++ b/test/isolate-git.ts
+@@ -0,0 +1,66 @@
++/**
++ * Test preload (see bunfig.toml): detach every test from any enclosing git repository.
++ *
++ * Git hooks run with GIT_DIR, GIT_INDEX_FILE and (from a linked worktree) GIT_WORK_TREE set. Child
++ * processes inherit them, so a fixture running `git init`/`commit`/`config` in a temp dir would act on
++ * the real repository instead. With these variables gone, git finds the repository from each command's
++ * cwd again, which is what all the tests rely on.
++ *
++ * Test files that run git also import this module, so they stay isolated when `bun test` is started from
++ * a directory where bunfig.toml (and so the preload) is not picked up.
++ */
++import { spawnSync } from "node:child_process";
++
++/** Variables that pick the repository, index or work tree, or inject config, for every git command. */
++const REPO_ENV = [
++  "GIT_DIR",
++  "GIT_WORK_TREE",
++  "GIT_INDEX_FILE",
++  "GIT_COMMON_DIR",
++  "GIT_OBJECT_DIRECTORY",
++  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
++  "GIT_IMPLICIT_WORK_TREE",
++  "GIT_PREFIX",
++  "GIT_NAMESPACE",
++  "GIT_CEILING_DIRECTORIES",
++  "GIT_DISCOVERY_ACROSS_FILESYSTEM",
++  "GIT_QUARANTINE_PATH",
++  "GIT_CONFIG",
++  "GIT_CONFIG_PARAMETERS",
++  "GIT_CONFIG_COUNT",
++  "GIT_GRAFT_FILE",
++  "GIT_SHALLOW_FILE",
++  "GIT_NO_REPLACE_OBJECTS",
++  "GIT_REPLACE_REF_BASE",
++];
++
++/** Delete git's repository-selecting variables from `env`. */
++export function scrubGitEnv(env: Record<string, string | undefined>): void {
++  const names = new Set(REPO_ENV);
++  // Add whatever this git version considers repository-local (this reads no repository).
++  const r = spawnSync("git", ["rev-parse", "--local-env-vars"], { encoding: "utf8", env: { PATH: env.PATH } });
++  if (r.status === 0) for (const n of r.stdout.split("\n")) if (n) names.add(n);
++  for (const name of Object.keys(env)) {
++    if (names.has(name) || /^GIT_CONFIG_(KEY|VALUE)_\d+$/.test(name)) delete env[name];
++  }
++}
++
++// node:child_process and Bun.$ read the live process.env, but Bun.spawn/spawnSync default to the
++// environment the process *started* with, so they would still pass the hook's variables on. Make them
++// default to the scrubbed process.env; an explicit `env` option is left untouched.
++type SpawnFn = (...args: any[]) => any;
++const withEnv = (orig: SpawnFn): SpawnFn =>
++  function (this: unknown, ...args: any[]) {
++    if (Array.isArray(args[0])) args[1] = { ...args[1], env: args[1]?.env ?? { ...process.env } };
++    else args[0] = { ...args[0], env: args[0]?.env ?? { ...process.env } };
++    return orig.apply(this, args);
++  };
++
++// Applied once per process, whether loaded as the preload or imported by a test file.
++const applied = Symbol.for("release-tools.isolate-git");
++if (!(globalThis as any)[applied]) {
++  (globalThis as any)[applied] = true;
++  scrubGitEnv(process.env);
++  Bun.spawn = withEnv(Bun.spawn) as typeof Bun.spawn;
++  Bun.spawnSync = withEnv(Bun.spawnSync) as typeof Bun.spawnSync;
++}

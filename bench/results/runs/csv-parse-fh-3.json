@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "anthropic/claude-opus-5.5",
+  "usage": {
+    "model_calls": 3,
+    "tool_calls": 2,
+    "input_tokens": 12977,
+    "cached_tokens": 5548,
+    "cache_write_tokens": 7417,
+    "output_tokens": 4410,
+    "cost_usd": 0.126443
+  },
+  "transcript_mentions": 0,
+  "result": "I rewrote the CSV parser in `src/csv.ts` and added tests to `src/csv.test.ts`. `bun test` passes: 14 tests, 4 old and 10 new. Nothing is committed.\n\nThe old parser just split on `\\n` and then on the delimiter, which caused all three reported bugs. It now reads the input one character at a time and follows every rule in the spec:\n- **Line breaks:** records end at LF or CRLF, and a lone `\\r` is kept as data. One line break at the very end adds no row; any more do. Empty input gives `[]`, and a blank line gives `[\"\"]`.\n- **Quoted fields:** a field is quoted only if it starts with `\"`. Inside, `\"\"` becomes one quote, and delimiters, LF and CRLF are kept exactly as written. A quote anywhere else is a normal character, and spaces are never trimmed. A quoted field that is never closed throws an error containing `unterminated`.\n- **Other:** a leading BOM is dropped, and rows can have different field counts outside header mode.\n- **Header mode:** works as specified. Row numbers in errors count records, not lines, so a quoted field spanning two lines still counts as one row.\n\nThree behaviours the spec didn't cover, which I chose:\n- **Text after a closing quote:** in `\"a\"b`, the `b` is added to the value (giving `ab`) instead of throwing an error. RFC 4180 treats this as invalid input; say if you'd prefer a strict error.\n- **Delimiter check:** the delimiter must be one character other than `\"`, `\\n` or `\\r`; anything else throws an error.\n- **Odd header names:** a column named something like `__proto__` is stored as an ordinary key in the result instead of changing how the object behaves.\n\nThe new tests cover CRLF, a lone `\\r`, trailing line breaks, blank lines, quoted delimiters, line breaks and doubled quotes, quotes in the middle of a field, preserved spaces, the unterminated error, the BOM, the tab delimiter, uneven rows, and the header cases: header only, repeated names, and row numbers across quoted line breaks."
+}

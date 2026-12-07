@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "anthropic/claude-opus-5.5",
+  "usage": {
+    "model_calls": 13,
+    "tool_calls": 12,
+    "input_tokens": 161812,
+    "cached_tokens": 140694,
+    "cache_write_tokens": 21066,
+    "output_tokens": 13581,
+    "cost_usd": 0.405297
+  },
+  "transcript_mentions": 0,
+  "result": "The tests can no longer touch the real repository when they run under a hook's git environment. All 8 tests pass when run normally and with `GIT_DIR` / `GIT_INDEX_FILE` / `GIT_WORK_TREE` set. Nothing is committed, and the real repo still has only `main`, no tags, and no identity in `.git/config`.\n\n**Cause:** git hands those variables to the hook, `bun test` inherits them, and they override the temp folder each git command is run in. So every git-using test file was exposed, not just `src/release.test.ts`. There was a second catch: removing the variables inside the test process isn't enough on its own. `Bun.spawn` and `Bun.spawnSync` (used by `src/git.ts` and `runBounded`) pass on the environment the process started with, not the current one, so they would still have leaked.\n\n**What I changed:**\n- **`test/isolate-git-env.ts`** (new): removes git's repo-pointing variables (the list from `git rev-parse --local-env-vars`) before any test runs. It also wraps `Bun.spawn` and `Bun.spawnSync` so that, when a call doesn't set `env`, it gets the cleaned environment.\n- **`bunfig.toml`** (new): loads that file before every test, so future test files are covered too.\n- **The three existing test files**: each imports the isolation file on its first line. The `bunfig.toml` setting is only picked up when `bun test` starts at the repo root, so this covers runs started from a subdirectory. Future test files only get the root-level protection unless they add the same import.\n- **`scripts/pre-commit`**: now drops git's variables just before calling `bun test`, as a second guard.\n\n**Regression test (`test/hook-env.test.ts`):** it runs every other test file in a child `bun test` with a hook-style git environment. That environment points at a throwaway repo (main worktree and linked worktree cases), so even a failing run can't damage the real one. The test then checks that the throwaway repo's branches, tags, HEADs, config, index, status and worktrees are unchanged.\n\n**Checks I ran:**\n- The regression test fails with the isolation removed, with only `bunfig.toml` removed (before the per-file imports existed), and with only the `Bun.spawn` wrapping removed.\n- I made real `git commit`s through the hook in a copy of the repo, from both the main worktree and a linked worktree. Only the intended commits moved; no `feature` branch, tag or test identity appeared.\n\nThe regression test doesn't run `scripts/pre-commit` itself, so it won't notice if that second guard is removed."
+}

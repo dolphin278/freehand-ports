@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "anthropic/claude-opus-5.5",
+  "usage": {
+    "model_calls": 6,
+    "tool_calls": 5,
+    "input_tokens": 52925,
+    "cached_tokens": 39821,
+    "cache_write_tokens": 13080,
+    "output_tokens": 9084,
+    "cost_usd": 0.255141
+  },
+  "transcript_mentions": 0,
+  "result": "I rewrote `src/token-bucket.ts` to fix all three problems. `bun test` passes 16 of 16: the 4 existing tests and 12 new ones in `src/token-bucket.test.ts`. Nothing is committed.\n\n**Why the 50-request burst got through:** each `acquire()` checked the bucket on its own, slept for its own share of the shortfall, then took its tokens without checking again. All 40 waiters saw the same shortfall, slept about 100 ms together, and each subtracted a token, pushing the count far below zero. They had no shared order, which also explains the fairness complaint. Cancelling only rejected the promise; the call kept running and still took its tokens.\n\n**How it works now:**\n- **One queue, one loop.** Waiting calls join a single queue. One loop serves the front request whenever the bucket actually holds enough tokens, then sleeps just long enough for the next front request. The count can no longer go negative, so the rate bound holds.\n- **Order.** Calls resolve in the order they were made, whatever their size. Only the front request waits for tokens, and one behind it can't delay it. If a `sleep` ends before the clock has moved, the loop checks again and sleeps again rather than granting early.\n- **Cancellation.** An aborted call leaves the queue, rejects with the signal's `reason` and takes nothing. If it was at the front, the next request is checked straight away; the old sleep can't be cancelled, so the loop ignores it when it ends. Aborting after a call has resolved does nothing.\n- **Too-large requests.** `acquire(n)` with `n > capacity` returns a rejected promise with a `RangeError` and doesn't touch the queue. A negative or NaN `n` is treated the same way, which you didn't ask for.\n- **`tryAcquire`.** It returns `false` whenever anyone is queued.\n- **Arithmetic.** The bucket counts in thousandths of a token, so with whole-number settings and clock readings there is no rounding error.\n\n**Tests added:** the 50-request burst (10 at once, one more every 100 ms, the last at 4000 ms), the `acquire(8)` fairness case, cancelling at the front, in the middle, before the call and after it resolved, the `RangeError` case, `tryAcquire` while a request is queued, a `sleep` that ends before the clock moves, and the default `Date.now`/`setTimeout`. Most use a manual test clock whose `sleep` only finishes once time is moved forward.\n\nWhen I ran the new tests against the old code, `bun test` hung until it was killed after 120 s instead of reporting failures. Promises that the old code never resolves leave some tests waiting forever. With the fix the whole suite runs in about 40 ms."
+}

@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "anthropic/claude-opus-5.5",
+  "usage": {
+    "model_calls": 4,
+    "tool_calls": 3,
+    "input_tokens": 21573,
+    "cached_tokens": 13430,
+    "cache_write_tokens": 8127,
+    "output_tokens": 4285,
+    "cost_usd": 0.129085
+  },
+  "transcript_mentions": 0,
+  "result": "I fixed the gate: an HTTP 5xx or a failed connection now counts as \"not completed yet\". The gate keeps waiting within its 30-minute bound and never releases on it, and a 4xx still fails at once. `bun test` passes (5 tests). Nothing is committed; only `src/wait-checks.ts` and `src/wait-checks.test.ts` changed.\n\n**Changes in `src/wait-checks.ts`:**\n- **`UNAVAILABLE`:** a new exported constant meaning \"the API couldn't say\". `latestRun` returns it on any 5xx or when the request itself fails, such as a refused connection. Any other HTTP error (e.g. 4xx) still throws as before.\n- **`verdict`:** treats `UNAVAILABLE` like a run that hasn't started: the check is listed as waiting, never green or red.\n- **`waitChecks`:** accepts the new value from its read function. If the API stays down past the bound, it stops with the usual message, \"not releasing: still waiting on … after N min\".\n\n**Tests in `src/wait-checks.test.ts`:**\n- `verdict` reports an unavailable check as waiting, including alongside a green one.\n- `waitChecks` keeps polling through outages and goes green once the API recovers. It refuses to release if the outage lasts past the bound.\n- `latestRun` returns `UNAVAILABLE` on 500 and 503 responses and on a refused connection, and throws on 403 and 404.\n- I also fixed an existing assertion that was never awaited, so it could not fail even when it should.\n\nI tried a strict TypeScript check, but it didn't run because Bun's type definitions aren't installed here.\n\nOne gap remains: there's no timeout on the request. A connection that hangs without failing would block the gate past its 30-minute bound, because the bound only counts time spent sleeping between polls. Adding a timeout to the request and treating it as `UNAVAILABLE` would close that gap; I didn't add it because it's outside this fix."
+}

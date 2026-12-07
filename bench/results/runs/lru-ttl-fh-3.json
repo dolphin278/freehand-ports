@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "anthropic/claude-opus-5.5",
+  "usage": {
+    "model_calls": 5,
+    "tool_calls": 4,
+    "input_tokens": 33429,
+    "cached_tokens": 22209,
+    "cache_write_tokens": 11200,
+    "output_tokens": 5657,
+    "cost_usd": 0.173662
+  },
+  "transcript_mentions": 0,
+  "result": "I fixed `src/ttl-lru.ts` to follow the contract and added 14 tests to `src/ttl-lru.test.ts`. All 19 tests pass, including the 5 that were already there. Nine of the new tests fail when run against the original code. Nothing is committed, and no exported names or signatures changed.\n\n**The two reported bugs:**\n1. **`size` counted expired entries.** It skipped the clean-up step that removes expired entries. It now runs it first, like every other operation.\n2. **`get()` returned an expired entry's value one last time.** It read the entry before clearing out expired ones. It now clears them first, so an expired entry gives `undefined`.\n\n**Other ways it broke the contract, all in `set`:**\n3. **The clean-up ran at the end of `set` instead of the start.** That caused two problems:\n   - Setting a key that had expired reported it as `\"replaced\"` instead of `\"expired\"`.\n   - Dead entries counted towards `max`, so a live entry could be pushed out for space even though expired ones were taking it up.\n4. **Updating an existing key didn't make it the most recently used.** It kept its old place in the order.\n5. **On update, the \"replaced\" callback ran after the new value was stored.** The contract says to report the old value first and then store the new one, so that's the order now.\n\nOne minor change: a `set` now reads the clock once, and uses that same time for the clean-up and for the new entry's expiry. I also added a guard so that `max: 0` no longer crashes. The contract doesn't say what `max: 0` should do; right now the cache still stores the entry in that case.\n\nThe new tests cover each of these:\n- the expiry boundary and the TTL given to an individual `set`;\n- the clean-up running first in all six operations, oldest first, with entries already gone when callbacks run;\n- `\"replaced\"` vs. `\"expired\"` vs. `\"capacity\"`;\n- what counts as a use: `has`, `size`, `keys`, `delete` and a `get` that finds nothing leave the order alone;\n- what `delete` returns and reports;\n- no reports from `get` or `has` on a live entry;\n- the cache working without an `onEvict`."
+}

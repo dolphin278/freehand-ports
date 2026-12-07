@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Make bench/results/runs publishable: for each <id>.out (claude --output-format json, or the Codex /
+ * Make bench/results/runs publishable: for each <id>.out (claude --output-format json, Freehand --json, or the Codex /
  * OpenCode JSON event stream), write <id>.json with only the fields the results use, and replace machine-specific temp
  * paths with <tmp> in every published file. Raw .out/.err stay local (.gitignore).
  */
@@ -43,6 +43,18 @@ for (const f of readdirSync(RUNS)) {
           steps: ev.filter((e) => e["type"] === "step_finish").map((e) => ({ reason: part(e)["reason"], tokens: part(e)["tokens"] })),
           result: ev.filter((e) => e["type"] === "text").map((e) => part(e)["text"]).at(-1),
         };
+    writeFileSync(join(RUNS, f.replace(/\.out$/, ".json")), scrub(JSON.stringify(out, null, 2)) + "\n");
+  } else if (f.endsWith(".out") && /-fh-\d+\.out$/.test(f)) {
+    // Freehand --json: the last line is the result; count bash calls whose command names its own transcript.json.
+    const ls = readFileSync(p, "utf8").trim().split("\n");
+    let d: Record<string, unknown>;
+    try {
+      d = JSON.parse(ls.at(-1) ?? "") as Record<string, unknown>;
+    } catch {
+      continue;
+    }
+    const mentions = ls.filter((l) => l.includes('"tool_start"') && l.includes("transcript.json")).length;
+    const out = { status: d["status"], model: d["model"], usage: d["usage"], transcript_mentions: mentions, result: d["summary"] };
     writeFileSync(join(RUNS, f.replace(/\.out$/, ".json")), scrub(JSON.stringify(out, null, 2)) + "\n");
   } else if (f.endsWith(".out")) {
     const last = readFileSync(p, "utf8").trim().split("\n").at(-1) ?? "";

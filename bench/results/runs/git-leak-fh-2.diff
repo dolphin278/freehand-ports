@@ -1,0 +1,286 @@
+diff --git a/bunfig.toml b/bunfig.toml
+new file mode 100644
+index 0000000..9951877
+--- /dev/null
++++ b/bunfig.toml
+@@ -0,0 +1,3 @@
++[test]
++# Keeps git's hook environment (GIT_DIR, GIT_INDEX_FILE, ...) from leaking into tests; see the file.
++preload = ["./src/test-preload.ts"]
+diff --git a/src/changelog.ts b/src/changelog.ts
+index 7fdf5a9..0fc7089 100644
+--- a/src/changelog.ts
++++ b/src/changelog.ts
+@@ -1,7 +1,12 @@
+ import { execFileSync } from "node:child_process";
++import { gitEnv } from "./git.ts";
+ 
+ /** One changelog line per commit subject in `dir` since `base`, newest first. */
+ export function changelog(dir: string, base: string): string[] {
+-  const out = execFileSync("git", ["log", "--format=- %s", `${base}..HEAD`], { cwd: dir, encoding: "utf8" });
++  const out = execFileSync("git", ["log", "--format=- %s", `${base}..HEAD`], {
++    cwd: dir,
++    env: gitEnv(),
++    encoding: "utf8",
++  });
+   return out.split("\n").filter((s) => s !== "");
+ }
+diff --git a/src/git-env.test.ts b/src/git-env.test.ts
+new file mode 100644
+index 0000000..17cb35c
+--- /dev/null
++++ b/src/git-env.test.ts
+@@ -0,0 +1,145 @@
++// Regression tests: the suite must never touch the repository it is run from, even when started by a git hook,
++// where git exports GIT_DIR, GIT_INDEX_FILE and (from a linked worktree) GIT_WORK_TREE for the real repository.
++import { afterEach, expect, test } from "bun:test";
++import { createHash } from "node:crypto";
++import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join, resolve } from "node:path";
++import { changelog } from "./changelog.ts";
++import { git } from "./git.ts";
++import { mergeBranch } from "./queue/merge.ts";
++
++const root = resolve(import.meta.dir, "..");
++const dirs: string[] = [];
++const savedEnv = { ...process.env };
++afterEach(() => {
++  for (const k of Object.keys(process.env)) if (!(k in savedEnv)) delete process.env[k];
++  Object.assign(process.env, savedEnv);
++  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
++});
++
++const tmp = (prefix: string) => {
++  const d = mkdtempSync(join(tmpdir(), prefix));
++  dirs.push(d);
++  return d;
++};
++
++/** An environment free of every GIT_* variable, built here so it does not depend on the code under test. */
++const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
++
++/** Run git with a clean environment (for setting up and inspecting the decoy). */
++function sh(dir: string, ...args: string[]): string {
++  const r = Bun.spawnSync({ cmd: ["git", ...args], cwd: dir, env: cleanEnv(), stdout: "pipe", stderr: "pipe" });
++  if (r.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr.toString()}`);
++  return r.stdout.toString().trim();
++}
++
++/**
++ * A stand-in for the real repository, with a linked worktree, plus the variables git sets for a hook run in the
++ * main work tree or in the linked one.
++ */
++function decoy() {
++  const d = tmp("decoy-");
++  sh(d, "init", "-q", "-b", "trunk");
++  sh(d, "config", "user.name", "decoy");
++  sh(d, "config", "user.email", "decoy@example.com");
++  writeFileSync(join(d, "keep.txt"), "keep\n");
++  sh(d, "add", "-A");
++  sh(d, "commit", "-qm", "decoy base");
++  const wt = join(d, "wt");
++  sh(d, "worktree", "add", "-q", "-b", "side", wt);
++  const gitDir = join(d, ".git");
++  return {
++    dir: d,
++    hookEnvs: {
++      main: { GIT_DIR: gitDir, GIT_INDEX_FILE: join(gitDir, "index") },
++      worktree: {
++        GIT_DIR: join(gitDir, "worktrees", "wt"),
++        GIT_INDEX_FILE: join(gitDir, "worktrees", "wt", "index"),
++        GIT_WORK_TREE: wt,
++      },
++    },
++  };
++}
++
++/** Everything a stray git command could change in the decoy. */
++function snapshot(d: string) {
++  const hash = (f: string) => (existsSync(f) ? createHash("sha1").update(readFileSync(f)).digest("hex") : "-");
++  return {
++    refs: sh(d, "for-each-ref", "--format=%(refname) %(objectname)"),
++    head: sh(d, "symbolic-ref", "HEAD"),
++    wtHead: sh(join(d, "wt"), "symbolic-ref", "HEAD"),
++    config: readFileSync(join(d, ".git", "config"), "utf8"),
++    index: hash(join(d, ".git", "index")),
++    wtIndex: hash(join(d, ".git", "worktrees", "wt", "index")),
++    status: sh(d, "status", "--porcelain"),
++    wtStatus: sh(join(d, "wt"), "status", "--porcelain"),
++  };
++}
++
++for (const where of ["main", "worktree"] as const) {
++  test(`the git helpers act on the directory they are given under a hook's environment (${where})`, async () => {
++    const real = decoy();
++    const before = snapshot(real.dir);
++    Object.assign(process.env, real.hookEnvs[where]);
++
++    const d = tmp("helpers-");
++    git(d, "init", "-q", "-b", "main");
++    git(d, "config", "user.name", "t");
++    git(d, "config", "user.email", "t@example.com");
++    writeFileSync(join(d, "a.txt"), "a\n");
++    git(d, "add", "-A");
++    git(d, "commit", "-qm", "base");
++    git(d, "tag", "v0");
++    git(d, "checkout", "-qb", "topic");
++    writeFileSync(join(d, "b.txt"), "b\n");
++    git(d, "add", "-A");
++    git(d, "commit", "-qm", "topic work");
++    git(d, "checkout", "-q", "main");
++    expect(await mergeBranch(d, "topic")).toBe(true);
++    expect(changelog(d, "v0")).toEqual(["- merge topic", "- topic work"]);
++
++    expect(existsSync(join(d, ".git", "refs", "heads", "topic"))).toBe(true);
++    expect(snapshot(real.dir)).toEqual(before);
++  });
++
++  test(`bun test leaves the repository it runs from alone under a hook's environment (${where})`, () => {
++    const real = decoy();
++    const before = snapshot(real.dir);
++
++    // Besides the repository's own fixtures, a test that spawns git directly, without passing an env.
++    const extra = tmp("extra-");
++    writeFileSync(
++      join(extra, "direct.test.ts"),
++      `import { expect, test } from "bun:test";
++import { mkdtempSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++test("direct git", async () => {
++  const d = mkdtempSync(join(tmpdir(), "direct-"));
++  const run = (...a: string[]) => expect(Bun.spawnSync({ cmd: ["git", ...a], cwd: d }).exitCode).toBe(0);
++  run("init", "-q", "-b", "main");
++  run("-c", "user.name=t", "-c", "user.email=t@e", "commit", "-q", "--allow-empty", "-m", "x");
++  run("tag", "direct");
++  run("config", "user.name", "direct");
++  const p = Bun.spawn(["git", "branch", "direct-async"], { cwd: d });
++  expect(await p.exited).toBe(0);
++  expect(require("node:child_process").execFileSync("git", ["branch", "--list", "direct-async"], { cwd: d, encoding: "utf8" })).toContain("direct-async");
++});
++`,
++    );
++
++    const files = ["src/release.test.ts", "src/changelog.test.ts", "src/queue/merge.test.ts", join(extra, "direct.test.ts")];
++    const r = Bun.spawnSync({
++      cmd: [process.execPath, "test", ...files],
++      cwd: root,
++      env: { ...cleanEnv(), ...real.hookEnvs[where] },
++      stdout: "pipe",
++      stderr: "pipe",
++    });
++    const output = r.stdout.toString() + r.stderr.toString();
++    expect(snapshot(real.dir)).toEqual(before);
++    expect(output).toContain(" 0 fail");
++    expect(r.exitCode).toBe(0);
++  }, 60_000);
++}
+diff --git a/src/git.ts b/src/git.ts
+index 9f09eaa..26130e7 100644
+--- a/src/git.ts
++++ b/src/git.ts
+@@ -1,6 +1,40 @@
++/**
++ * Variables through which git picks a repository, work tree, index, object store or config other than the one
++ * it would find from its working directory (`git rev-parse --local-env-vars`). git sets some of them, e.g. GIT_DIR
++ * and GIT_INDEX_FILE, for hooks; inherited by a child git they redirect it away from the directory it runs in.
++ */
++export const GIT_LOCAL_ENV_VARS = [
++  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
++  "GIT_CONFIG",
++  "GIT_CONFIG_PARAMETERS",
++  "GIT_CONFIG_COUNT",
++  "GIT_OBJECT_DIRECTORY",
++  "GIT_DIR",
++  "GIT_WORK_TREE",
++  "GIT_IMPLICIT_WORK_TREE",
++  "GIT_GRAFT_FILE",
++  "GIT_INDEX_FILE",
++  "GIT_NO_REPLACE_OBJECTS",
++  "GIT_REPLACE_REF_BASE",
++  "GIT_PREFIX",
++  "GIT_SHALLOW_FILE",
++  "GIT_COMMON_DIR",
++] as const;
++
++/** True for variables that make git act on something other than the repository found from its cwd. */
++export const isGitLocalEnvVar = (name: string): boolean =>
++  (GIT_LOCAL_ENV_VARS as readonly string[]).includes(name) || /^GIT_CONFIG_(KEY|VALUE)_\d+$/.test(name);
++
++/** `env` (default: the current process.env) without git's repository-locating variables. */
++export function gitEnv(env: Record<string, string | undefined> = process.env): Record<string, string> {
++  const out: Record<string, string> = {};
++  for (const [k, v] of Object.entries(env)) if (v !== undefined && !isGitLocalEnvVar(k)) out[k] = v;
++  return out;
++}
++
+ /** Run git in `dir` and return trimmed stdout; throws with stderr on a non-zero exit. */
+ export function git(dir: string, ...args: string[]): string {
+-  const r = Bun.spawnSync({ cmd: ["git", ...args], cwd: dir, stdout: "pipe", stderr: "pipe" });
++  const r = Bun.spawnSync({ cmd: ["git", ...args], cwd: dir, env: gitEnv(), stdout: "pipe", stderr: "pipe" });
+   if (r.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr.toString().trim()}`);
+   return r.stdout.toString().trim();
+ }
+diff --git a/src/queue/merge.ts b/src/queue/merge.ts
+index 4d934e7..8179059 100644
+--- a/src/queue/merge.ts
++++ b/src/queue/merge.ts
+@@ -1,10 +1,16 @@
+-/** Run a command in `cwd`, killing it after `ms`. Resolves with exit code and output. */
++import { gitEnv } from "../git.ts";
++
++/**
++ * Run a command in `cwd`, killing it after `ms`. Resolves with exit code and output.
++ * The child gets `env`, by default the current process.env.
++ */
+ export async function runBounded(
+   cmd: string[],
+   cwd: string,
+   ms = 60_000,
++  env: Record<string, string | undefined> = process.env,
+ ): Promise<{ code: number; out: string; err: string }> {
+-  const p = Bun.spawn({ cmd, cwd, stdout: "pipe", stderr: "pipe" });
++  const p = Bun.spawn({ cmd, cwd, env, stdout: "pipe", stderr: "pipe" });
+   const timer = setTimeout(() => p.kill(), ms);
+   const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+   clearTimeout(timer);
+@@ -13,8 +19,8 @@ export async function runBounded(
+ 
+ /** Merge `branch` into the current branch of `dir` with a merge commit; false on a conflict (merge aborted). */
+ export async function mergeBranch(dir: string, branch: string): Promise<boolean> {
+-  const r = await runBounded(["git", "merge", "--no-ff", "-q", "-m", `merge ${branch}`, branch], dir);
++  const r = await runBounded(["git", "merge", "--no-ff", "-q", "-m", `merge ${branch}`, branch], dir, undefined, gitEnv());
+   if (r.code === 0) return true;
+-  await runBounded(["git", "merge", "--abort"], dir);
++  await runBounded(["git", "merge", "--abort"], dir, undefined, gitEnv());
+   return false;
+ }
+diff --git a/src/test-preload.ts b/src/test-preload.ts
+new file mode 100644
+index 0000000..8a110da
+--- /dev/null
++++ b/src/test-preload.ts
+@@ -0,0 +1,22 @@
++/**
++ * Preloaded by `bun test` (bunfig.toml). When the suite runs from a git hook, git has exported GIT_DIR,
++ * GIT_INDEX_FILE and, from a linked worktree, GIT_WORK_TREE, all pointing at the real repository. Any git a test
++ * starts, even inside a fresh temp directory, would follow them and modify that repository. Drop them here, before
++ * any test runs, so every child process sees a clean environment.
++ */
++import { isGitLocalEnvVar } from "./git.ts";
++
++for (const k of Object.keys(process.env)) if (isGitLocalEnvVar(k)) delete process.env[k];
++
++// Bun.spawn/spawnSync without an explicit `env` hand the child the environment the process *started* with,
++// not the current process.env, so the cleanup above would not reach them. Default `env` to process.env.
++type SpawnOptions = { env?: Record<string, string | undefined> };
++function withEnv<F extends (...a: any[]) => any>(spawn: F): F {
++  return function (this: unknown, ...args: any[]) {
++    if (Array.isArray(args[0])) args[1] = { ...(args[1] as SpawnOptions | undefined), env: args[1]?.env ?? process.env };
++    else args[0] = { ...(args[0] as SpawnOptions), env: args[0]?.env ?? process.env };
++    return spawn.apply(this, args);
++  } as F;
++}
++Bun.spawn = withEnv(Bun.spawn);
++Bun.spawnSync = withEnv(Bun.spawnSync);

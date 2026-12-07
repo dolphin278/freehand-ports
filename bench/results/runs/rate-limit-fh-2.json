@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "anthropic/claude-opus-5.5",
+  "usage": {
+    "model_calls": 7,
+    "tool_calls": 6,
+    "input_tokens": 73302,
+    "cached_tokens": 57584,
+    "cache_write_tokens": 15690,
+    "output_tokens": 10916,
+    "cost_usd": 0.308399
+  },
+  "transcript_mentions": 0,
+  "result": "I fixed all three problems in `src/token-bucket.ts` and added 12 tests to `src/token-bucket.test.ts`. `bun test` passes (16 tests). Nothing is committed.\n\n**Cause of the burst:** each `acquire` checked the bucket on its own. All 40 waiting calls saw the same empty bucket, slept the same ~100 ms, then each took its tokens anyway, pushing the count far below zero. The same design caused the other two complaints: there was no queue, so whichever call woke first won, and an aborted call only had its promise rejected while its sleep-then-take still ran.\n\n**Fix:** calls now wait in one FIFO queue, served by a single loop:\n- The loop refills the bucket and serves the front request if it has enough tokens. Otherwise it sleeps exactly as long as the front request needs. Requests behind the front never affect its timing, and a big request can't be overtaken.\n- **Abort:** the aborted call is removed from the queue, rejected with the signal's `reason`, and takes nothing. Sleeps can't be cancelled, so if it was at the front, a fresh loop starts for the next request (served at once if its tokens are already there). The old loop stops when its sleep ends. Aborting after a call has resolved does nothing.\n- **Too big:** `acquire(n > capacity)` returns a rejected promise with a `RangeError`, and so do negative or non-finite `n`. The old code waited forever here.\n- **`tryAcquire`** returns `false` whenever anything is queued.\n- **Rate limit:** tokens are counted in thousandths of a token, so with whole-number rates and clock values the maths is exact and rounding can't push grants over `capacity + refillPerSec·t/1000`.\n\n**Tests:** they use a fake clock where concurrent sleeps wake in deadline order. The incident case (capacity 10, 10/s, 50 calls) checks the limit every 10 ms: 10 calls go through at 0 ms, the 11th at 100 ms, the last at 4000 ms, all in order. The others cover large-request ordering, each abort case, oversized requests, `tryAcquire` while others wait, a sleep that wakes late, and the default real clock. Against the original code, 6 of the new tests fail and the oversized-request test hangs.\n\n**Three additions you didn't ask for:**\n- The constructor now throws a `RangeError` if `capacity` or `refillPerSec` isn't a positive finite number. A refill rate of 0 would otherwise mean an endless wait.\n- `tryAcquire(n > capacity)` returns `false`.\n- If an injected `sleep` rejects, the waiting calls are rejected with that error rather than left hanging."
+}

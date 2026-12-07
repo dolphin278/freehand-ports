@@ -108,3 +108,21 @@
 {"run":"rate-limit-ob-3","task":"rate-limit","arm":"ob","secs":411,"pass":true,"usage":{"cost": 0.475384, "calls": 15, "in": 437821, "cached": 386560, "write": 0, "out": 29555, "reasoning": 24205, "tools": {"read": 7, "shell": 8, "edit": 4, "write": 1}, "recorded_cost": 0.0}}
 {"run":"flaky-suite-of-3","task":"flaky-suite","arm":"of","secs":125,"pass":true,"usage":{"cost": 0.140822, "calls": 13, "in": 119394, "cached": 94720, "write": 0, "out": 7253, "reasoning": 3090, "tools": {"shell": 12}, "recorded_cost": 0.0}}
 {"run":"flaky-suite-ob-3","task":"flaky-suite","arm":"ob","secs":211,"pass":true,"usage":{"cost": 0.313406, "calls": 17, "in": 407954, "cached": 362240, "write": 0, "out": 14953, "reasoning": 7204, "tools": {"shell": 28, "read": 14, "edit": 10, "write": 3, "grep": 1}, "recorded_cost": 0.0}}
+{"run":"ci-wait-fh-1","task":"ci-wait","arm":"fh","secs":43,"exit":0,"pass":true,"usage":{"cost": 0.125397, "calls": 4, "in": 15609, "cached": 7669, "out": 4209}}
+{"run":"ci-wait-fh-2","task":"ci-wait","arm":"fh","secs":38,"exit":0,"pass":true,"usage":{"cost": 0.121378, "calls": 3, "in": 13177, "cached": 5528, "out": 4102}}
+{"run":"ci-wait-fh-3","task":"ci-wait","arm":"fh","secs":43,"exit":0,"pass":true,"usage":{"cost": 0.129085, "calls": 4, "in": 21573, "cached": 13430, "out": 4285}}
+{"run":"csv-parse-fh-1","task":"csv-parse","arm":"fh","secs":46,"exit":0,"pass":true,"usage":{"cost": 0.132738, "calls": 4, "in": 18550, "cached": 10920, "out": 4621}}
+{"run":"csv-parse-fh-2","task":"csv-parse","arm":"fh","secs":55,"exit":0,"pass":true,"usage":{"cost": 0.165912, "calls": 4, "in": 22994, "cached": 13942, "out": 5894}}
+{"run":"csv-parse-fh-3","task":"csv-parse","arm":"fh","secs":40,"exit":0,"pass":true,"usage":{"cost": 0.126443, "calls": 3, "in": 12977, "cached": 5548, "out": 4410}}
+{"run":"lru-ttl-fh-1","task":"lru-ttl","arm":"fh","secs":56,"exit":0,"pass":true,"usage":{"cost": 0.167679, "calls": 6, "in": 37453, "cached": 26838, "out": 5463}}
+{"run":"lru-ttl-fh-2","task":"lru-ttl","arm":"fh","secs":57,"exit":0,"pass":true,"usage":{"cost": 0.173068, "calls": 6, "in": 38229, "cached": 27828, "out": 5776}}
+{"run":"lru-ttl-fh-3","task":"lru-ttl","arm":"fh","secs":54,"exit":0,"pass":true,"usage":{"cost": 0.173662, "calls": 5, "in": 33429, "cached": 22209, "out": 5657}}
+{"run":"git-leak-fh-1","task":"git-leak","arm":"fh","secs":144,"exit":0,"pass":true,"usage":{"cost": 0.405297, "calls": 13, "in": 161812, "cached": 140694, "out": 13581}}
+{"run":"git-leak-fh-2","task":"git-leak","arm":"fh","secs":162,"exit":0,"pass":true,"usage":{"cost": 0.456592, "calls": 14, "in": 178527, "cached": 155510, "out": 15523}}
+{"run":"git-leak-fh-3","task":"git-leak","arm":"fh","secs":179,"exit":0,"pass":true,"usage":{"cost": 0.512663, "calls": 16, "in": 235785, "cached": 209487, "out": 16967}}
+{"run":"rate-limit-fh-1","task":"rate-limit","arm":"fh","secs":230,"exit":0,"pass":true,"usage":{"cost": 0.321564, "calls": 6, "in": 62177, "cached": 46516, "out": 11699}}
+{"run":"rate-limit-fh-2","task":"rate-limit","arm":"fh","secs":283,"exit":0,"pass":true,"usage":{"cost": 0.308399, "calls": 7, "in": 73302, "cached": 57584, "out": 10916}}
+{"run":"rate-limit-fh-3","task":"rate-limit","arm":"fh","secs":208,"exit":0,"pass":true,"usage":{"cost": 0.255141, "calls": 6, "in": 52925, "cached": 39821, "out": 9084}}
+{"run":"flaky-suite-fh-1","task":"flaky-suite","arm":"fh","secs":71,"exit":0,"pass":true,"usage":{"cost": 0.222765, "calls": 7, "in": 68098, "cached": 52045, "out": 6606}}
+{"run":"flaky-suite-fh-2","task":"flaky-suite","arm":"fh","secs":64,"exit":0,"pass":true,"usage":{"cost": 0.197894, "calls": 7, "in": 68460, "cached": 53208, "out": 5551}}
+{"run":"flaky-suite-fh-3","task":"flaky-suite","arm":"fh","secs":61,"exit":0,"pass":true,"usage":{"cost": 0.194384, "calls": 6, "in": 53016, "cached": 38344, "out": 5669}}

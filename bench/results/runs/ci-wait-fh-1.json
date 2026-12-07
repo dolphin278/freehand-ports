@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "anthropic/claude-opus-5.5",
+  "usage": {
+    "model_calls": 4,
+    "tool_calls": 3,
+    "input_tokens": 15609,
+    "cached_tokens": 7669,
+    "cache_write_tokens": 7924,
+    "output_tokens": 4209,
+    "cost_usd": 0.125397
+  },
+  "transcript_mentions": 0,
+  "result": "I fixed the gate: a 5xx or a failed connection now counts as \"not completed yet\", and a 4xx still fails at once. `bun test` passes (4 tests, 0 failures). I couldn't run a TypeScript type check because the Bun type definitions aren't installed here, so the code has only been checked by running the tests. Nothing is committed.\n\n**What changed in `src/wait-checks.ts`**\n- **New export:** `UNAVAILABLE`, a unique marker value. There's also a type `Read` meaning \"a run, `undefined`, or `UNAVAILABLE`\".\n- **`latestRun`:** returns `UNAVAILABLE` when the request can't connect or the API answers with any 5xx. Any other error status, such as 403 or 404, still throws, so the release fails straight away as before.\n- **`verdict`:** treats a check that is `UNAVAILABLE` the same as one that hasn't started: it goes on the waiting list. If another check has failed, the result is still red.\n- **`waitChecks`:** now accepts `Read` values. Because an unavailable API only ever means \"waiting\", the gate can't release on it, and after the 30-minute limit it gives up with the usual \"still waiting on …\" message.\n\n**Tests added in `src/wait-checks.test.ts`**\n- **`verdict` cases:** `UNAVAILABLE` alone, mixed with a passing check, and mixed with a failed check (still red).\n- **Recovery:** `waitChecks` keeps waiting through unavailable reads and releases once the check turns green.\n- **Outage that never ends:** `waitChecks` gives up at the limit without releasing.\n- **`latestRun` cases:** HTTP 500 and 503 return `UNAVAILABLE`; 403 and 404 throw; a refused connection (a test server that has been stopped) returns `UNAVAILABLE`.\n- **Existing test fixed:** the old \"throws on 500\" check now expects `UNAVAILABLE`. It also wasn't being awaited, so it may never have actually checked anything.\n\n**Still open:** there's no timeout on the request itself. If the API accepts a connection and then never answers, a single `fetch` can hang past the 30-minute limit. Adding a time limit on each request (for example with `AbortSignal.timeout`) would close that gap; I left it out because it goes beyond what you asked for."
+}

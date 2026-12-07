@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "anthropic/claude-opus-5.5",
+  "usage": {
+    "model_calls": 6,
+    "tool_calls": 5,
+    "input_tokens": 53016,
+    "cached_tokens": 38344,
+    "cache_write_tokens": 14648,
+    "output_tokens": 5669,
+    "cost_usd": 0.194384
+  },
+  "transcript_mentions": 0,
+  "result": "The suite now passes every time. I found four separate bugs in the library and one fragile test, which is why CI kept showing a different failure. I fixed each bug in the library code itself.\n\n**What was causing the failures**\n\n1. **Dates depended on the machine's time zone** (`src/due-date.ts`). Dates were worked out in the runner's local time, so the results changed from region to region. A runner with `TZ=Pacific/Kiritimati` dated a noon-UTC invoice to the next day. Dates and `isOverdue` now always use the UTC calendar date.\n2. **`loadSettings` changed the shared defaults** (`src/settings.ts`). It wrote each env's values into the shared defaults object and returned that same object. Once one test loaded `EUR`/`14`, every later call that relied on defaults saw EUR and 14 days. So whether a test passed depended on which test ran before it. It now returns a new object each time and the defaults are frozen, so the same `env` always gives the same result and the caller owns what it gets back.\n3. **Invoice numbers were shared by all repositories** (`src/numbering.ts`, `src/repository.ts`). The counter was global for the whole process, so a repository only started at INV-0001 if no other test had added invoices first. Each repository now has its own counter. The global `nextInvoiceNumber` is gone (nothing else used it) and `createNumbering()` replaces it.\n4. **`listByDueDate` sorted tied invoices by text** (`src/repository.ts`). Same-day invoices were compared as strings, which puts `INV-10000` before `INV-9999`. They are now compared by their number as a number.\n\n**Test changes** (none deleted or skipped)\n- The \"default settings\" test used whatever `INVOICE_*` variables the machine had set. It now clears them while it runs and puts them back afterwards.\n- I added tests for each bug:\n  - `loadSettings` gives the same result whatever was loaded before, and changing the returned object affects nothing else.\n  - Settings are read from the environment.\n  - Separate repositories number their invoices independently.\n  - Ties are ordered correctly past INV-9999.\n  - Instants at the very start and end of a UTC day get the right date.\n\n**Checks**\n- **Random order and time zones:** 90 runs of `bun test --randomize` with random seeds all passed: 15 each under UTC, America/Los_Angeles, Pacific/Kiritimati, Asia/Kolkata, Pacific/Pago_Pago and Europe/London. That's 36 tests per run.\n- **Env variables set:** the suite also passed with `INVOICE_CURRENCY` and `INVOICE_NET_DAYS` set in the environment.\n- **Files alone:** each test file passes when run alone.\n- **Tests catch the bugs:** running the new tests against the original library code under `TZ=Pacific/Kiritimati` gave 15 failures.\n\nThe changes are in `src/` and are not committed."
+}

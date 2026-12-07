@@ -15,7 +15,7 @@ const BENCH = import.meta.dir;
 const ROOT = join(BENCH, "..");
 
 type Port = {
-  readonly key: "claude" | "codex" | "opencode";
+  readonly key: "claude" | "codex" | "opencode" | "native";
   readonly base: string; // stock arm id in results.jsonl
   readonly fh: string; // freehand arm id
   readonly harness: string;
@@ -28,6 +28,7 @@ type Port = {
 const PORTS: readonly Port[] = [
   { key: "claude", base: "cb", fh: "cf", harness: "Claude Code", fhName: "claude-freehand", model: "Claude Opus 5.5, effort high", out: 20, costNote: "Claude Code's own total_cost_usd", chartDir: "" },
   { key: "codex", base: "xb", fh: "xf", harness: "Codex", fhName: "codex-freehand", model: "gpt-6.2-astra, reasoning effort high", out: 40, costNote: "tokens at OpenAI list price ($8 in, $0.40 cached, $40 out per M)", chartDir: "codex/" },
+  { key: "native", base: "cb", fh: "fh", harness: "Claude Code", fhName: "Freehand (native)", model: "Claude Opus 5.5, effort high", out: 20, costNote: "Freehand 0.1.3's cost_usd, which is OpenRouter's billed cost (Anthropic list price, prompt caching on)", chartDir: "native/" },
   { key: "opencode", base: "ob", fh: "of", harness: "OpenCode", fhName: "opencode-freehand", model: "Kimi K3.1 Pro (OpenCode Go)", out: 10, costNote: "tokens at Moonshot list price ($2 in, $0.20 cached, $2 cache write, $10 out per M)", chartDir: "opencode/" },
 ];
 const TASKS = ["ci-wait", "csv-parse", "lru-ttl", "git-leak", "rate-limit", "flaky-suite"] as const;
@@ -157,9 +158,24 @@ function section(p: Port): { md: string; res: Result } | undefined {
     for (const r of rows) if (r.arm === a && tasks.includes(r.task)) for (const [k, v] of Object.entries(r.tools)) m[k] = (m[k] ?? 0) + v;
     return Object.entries(m).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${v}`).join(", ");
   };
-  if (p.key !== "claude") md += `\nCompleted tool items, all scored trials (Codex counts executed commands and file changes, not model tool calls): ${label[p.base]}: ${toolMix(p.base) || "none recorded"}; ${p.fhName}: ${toolMix(p.fh) || "none recorded"}.\n`;
+  if (p.key === "codex" || p.key === "opencode") md += `\nCompleted tool items, all scored trials (Codex counts executed commands and file changes, not model tool calls): ${label[p.base]}: ${toolMix(p.base) || "none recorded"}; ${p.fhName}: ${toolMix(p.fh) || "none recorded"}.\n`;
   if (p.key === "claude") md += claudeControl(tasks);
+  if (p.key === "native") md += vsPort(tasks);
   return { md: md + "\n", res: { port: p, tasks, tot } };
+}
+
+// Native Freehand against the Claude Code port, same model, same tasks.
+function vsPort(tasks: readonly string[]): string {
+  const ts = tasks.filter((t) => cell(t, "cf") !== undefined);
+  const sum = (a: string, k: "cost" | "secs" | "pass" | "n") => ts.reduce((x, t) => x + cell(t, a)![k], 0);
+  let md = `\nFreehand (native) vs claude-freehand over ${ts.length} tasks: cost $${sum("fh", "cost").toFixed(2)} vs $${sum("cf", "cost").toFixed(2)} (${delta(sum("fh", "cost"), sum("cf", "cost"))}), `;
+  md += `wall time ${Math.round(sum("fh", "secs"))} s vs ${Math.round(sum("cf", "secs"))} s (${delta(sum("fh", "secs"), sum("cf", "secs"))}), passed ${sum("fh", "pass")}/${sum("fh", "n")} vs ${sum("cf", "pass")}/${sum("cf", "n")}.\n`;
+  const mentions = rows.filter((r) => r.arm === "fh" && tasks.includes(r.task)).map((r) => {
+    const j = JSON.parse(readFileSync(join(BENCH, `results/runs/${r.run}.json`), "utf8")) as { transcript_mentions?: number };
+    return j.transcript_mentions ?? 0;
+  });
+  md += `Trials whose Freehand event log mentions transcript.json (the model reading or editing its own context): ${mentions.filter((m) => m > 0).length} of ${mentions.length}.\n`;
+  return md;
 }
 
 // Positive control, Claude only (the one harness that reports money): Opus 5.5 list prices must reproduce
@@ -276,7 +292,7 @@ function overview(res: Result, th: Theme): string {
 // All ports, 1200x675: freehand total as a share of the same harness's default (default = 100%), so
 // harnesses on different models are compared only with themselves. Cost and time are separate panels.
 function ports(th: Theme): string {
-  const res = sections.map((x) => x.res);
+  const res = sections.map((x) => x.res).filter((r) => r.port.key !== "native"); // ports only: native Freehand has its own charts
   const W = 1200, H = 675, top = 200, rowH = 130, barH = 30, gap = 6, labelW = 230;
   const panels = [
     { metric: "cost" as const, x0: 280, x1: 640, head: "Cost" },

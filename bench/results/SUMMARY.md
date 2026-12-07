@@ -80,6 +80,48 @@ Where the cost goes, all scored trials (input = uncached + cache write + cache r
 
 Completed tool items, all scored trials (Codex counts executed commands and file changes, not model tool calls): Codex (default): command_execution 233, file_change 47, web_search 3; codex-freehand: command_execution 118.
 
+## Claude Code: Freehand (native) vs default
+
+Model: Claude Opus 5.5, effort high. Cost: Freehand 0.1.3's cost_usd, which is OpenRouter's billed cost (Anthropic list price, prompt caching on).
+
+| task | arm | pass | mean cost | mean time | mean model calls | trial costs | trial times |
+|---|---|---|---|---|---|---|---|
+| ci-wait | Claude Code (default) | 3/3 | $0.37 | 53 s | 6.0 | 0.49, 0.29, 0.32 | 49, 52, 58 |
+| ci-wait | Freehand (native) | 3/3 | $0.13 | 41 s | 3.7 | 0.13, 0.12, 0.13 | 43, 38, 43 |
+| csv-parse | Claude Code (default) | 3/3 | $0.29 | 57 s | 4.3 | 0.31, 0.28, 0.27 | 63, 54, 54 |
+| csv-parse | Freehand (native) | 3/3 | $0.14 | 47 s | 3.7 | 0.13, 0.17, 0.13 | 46, 55, 40 |
+| lru-ttl | Claude Code (default) | 3/3 | $0.34 | 64 s | 6.0 | 0.31, 0.36, 0.34 | 59, 69, 65 |
+| lru-ttl | Freehand (native) | 3/3 | $0.17 | 56 s | 5.7 | 0.17, 0.17, 0.17 | 56, 57, 54 |
+| git-leak | Claude Code (default) | 3/3 | $0.99 | 251 s | 20.0 | 1.10, 0.82, 1.06 | 272, 203, 277 |
+| git-leak | Freehand (native) | 3/3 | $0.46 | 162 s | 14.3 | 0.41, 0.46, 0.51 | 144, 162, 179 |
+| rate-limit | Claude Code (default) | 3/3 | $0.75 | 309 s | 11.7 | 0.91, 0.69, 0.66 | 214, 350, 364 |
+| rate-limit | Freehand (native) | 3/3 | $0.30 | 240 s | 6.3 | 0.32, 0.31, 0.26 | 230, 283, 208 |
+| flaky-suite | Claude Code (default) | 3/3 | $0.43 | 90 s | 7.7 | 0.48, 0.41, 0.41 | 97, 83, 89 |
+| flaky-suite | Freehand (native) | 3/3 | $0.21 | 65 s | 6.7 | 0.22, 0.20, 0.19 | 71, 64, 61 |
+
+Sum of per-task means over 6 tasks: Claude Code (default) $3.17, 824 s, 18/18 passed; Freehand (native) $1.40, 611 s, 18/18 passed. Freehand (native) vs default, in total: cost 56% lower, wall time 26% lower.
+
+Per task, Freehand (native) vs default:
+
+- ci-wait: cost 66% lower, time 22% lower
+- csv-parse: cost 51% lower, time 18% lower
+- lru-ttl: cost 50% lower, time 13% lower
+- git-leak: cost 54% lower, time 36% lower
+- rate-limit: cost 61% lower, time 22% lower
+- flaky-suite: cost 53% lower, time 27% lower
+
+Excluded trials (no usage record, or the run was cut off, so no cost): flaky-suite-cb-3 (87 s, grader passed, rerun).
+
+Where the cost goes, all scored trials (input = uncached + cache write + cache read; output includes reasoning):
+
+| arm | trials | mean model calls | mean input tokens per call | mean input cost | mean output cost |
+|---|---|---|---|---|---|
+| Claude Code (default) | 18 | 9.3 | 48K | $0.294 | $0.235 |
+| Freehand (native) | 18 | 6.7 | 10K | $0.077 | $0.156 |
+
+Freehand (native) vs claude-freehand over 6 tasks: cost $1.40 vs $1.78 (21% lower), wall time 611 s vs 630 s (3% lower), passed 18/18 vs 18/18.
+Trials whose Freehand event log mentions transcript.json (the model reading or editing its own context): 0 of 18.
+
 ## OpenCode: opencode-freehand vs default
 
 Model: Kimi K3.1 Pro (OpenCode Go). Cost: tokens at Moonshot list price ($2 in, $0.20 cached, $2 cache write, $10 out per M).

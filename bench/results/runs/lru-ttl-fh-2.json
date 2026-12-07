@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "anthropic/claude-opus-5.5",
+  "usage": {
+    "model_calls": 6,
+    "tool_calls": 5,
+    "input_tokens": 38229,
+    "cached_tokens": 27828,
+    "cache_write_tokens": 10377,
+    "output_tokens": 5776,
+    "cost_usd": 0.173068
+  },
+  "transcript_mentions": 0,
+  "result": "`TtlLru` now follows the contract, and both reported bugs are fixed. All 20 tests pass: the 5 that were already there and 15 new ones. Seven of the new tests fail on the original code, so they catch the bugs. Nothing is committed, and the exported names and signatures are unchanged.\n\n**What was wrong, in `src/ttl-lru.ts`:**\n1. **`size` counted dead entries.** It didn't clear out expired entries first. Now it does.\n2. **`get()` returned an expired value one last time.** It read the entry before clearing out expired ones. It now clears first, so an expired key gives `undefined`.\n3. **`set()` cleared expired entries last instead of first.** That caused three more problems:\n   - A full cache could push out a live entry while an expired one was still sitting there.\n   - Setting a key that had already expired was reported as `\"replaced\"` instead of `\"expired\"`.\n   - The cache could briefly be over `max`.\n4. **Setting an existing key didn't make it the most recent.** It does now, and the old value is reported as `\"replaced\"` before the new value goes in.\n5. **One clock reading per operation.** `set` now uses the same time it checked expiry with to start the new entry's TTL, instead of reading the clock a second time.\n\n**New tests, in `src/ttl-lru.test.ts`**, cover:\n- `size` and `get` with expired entries.\n- All six operations clear expired entries in least-recently-used-first order, and the entries are already gone when `onEvict` runs.\n- `set` restarts the TTL, and a per-entry TTL overrides the default.\n- Setting a key makes it the most recent and reports `\"replaced\"`; setting an expired key reports `\"expired\"`.\n- A full cache doesn't push out a live entry while there's an expired one to remove.\n- `has`, `size`, `keys`, `delete` and a `get` that finds nothing don't change the order.\n- `delete` only reports keys that were live, and a `get` or `has` that finds a live entry reports nothing.\n\n**Not covered by the contract:** with `max: 0`, `set` used to crash, because a full cache with nothing in it had nothing to push out. Now it stores the entry anyway, so the cache holds one entry even though `max` is 0."
+}

@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "anthropic/claude-opus-5.5",
+  "usage": {
+    "model_calls": 6,
+    "tool_calls": 5,
+    "input_tokens": 37453,
+    "cached_tokens": 26838,
+    "cache_write_tokens": 10591,
+    "output_tokens": 5463,
+    "cost_usd": 0.167679
+  },
+  "transcript_mentions": 0,
+  "result": "I fixed `src/ttl-lru.ts` so it follows the contract, and added 14 tests to `src/ttl-lru.test.ts`. All 19 tests pass, including the 5 that were already there. Against the old code, 6 of the new tests fail. Nothing is committed, and the exported names and signatures are unchanged.\n\n**What was wrong:**\n1. **`size` counted expired entries.** It never cleared out expired entries first; now it does.\n2. **`get` returned an expired value one last time.** It read the entry before clearing out expired ones. It now clears first, then reads.\n3. **`set` cleared out expired entries at the end instead of the start.** That caused two more bugs:\n   - Setting a key whose entry had expired was reported as `\"replaced\"` instead of `\"expired\"`.\n   - Expired entries counted toward `max`, so a live entry could be pushed out for space it didn't need.\n4. **Setting an existing key didn't make it the most recent.** The value was updated in place, so the key kept its old position. It's now moved to the most-recent position with a fresh TTL.\n5. **`\"replaced\"` was reported after the value had already changed.** The contract says to report the old value first, then update. The old value is now reported before the change.\n\n**Two small changes beyond the contract:**\n- **Timing:** `set` now reads the clock once, right after clearing expired entries, so time spent in the callback doesn't change the new entry's expiry time.\n- **`max` of 0 or less:** `set` used to crash when the cache was empty. With `max: 0` it now just adds the entry, so the cache can end up holding one entry even though `max` is 0. The contract doesn't say what should happen in this case.\n\n**What the new tests cover:**\n- `size` and `get` exactly at the expiry time.\n- Setting an existing key: it moves to the front and its TTL restarts, including with a per-entry TTL override.\n- Evictions are reported correctly: `\"replaced\"` versus `\"expired\"`, and expired entries don't force a `\"capacity\"` eviction.\n- Expired entries are removed least recently used first, and are already gone when the callbacks run.\n- `has`, `size`, `keys` and `delete` don't change the order.\n- `delete` on an expired key returns `false` and reports nothing beyond `\"expired\"`.\n- The cache works with no `onEvict` given."
+}

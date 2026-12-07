@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "anthropic/claude-opus-5.5",
+  "usage": {
+    "model_calls": 7,
+    "tool_calls": 6,
+    "input_tokens": 68460,
+    "cached_tokens": 53208,
+    "cache_write_tokens": 15224,
+    "output_tokens": 5551,
+    "cost_usd": 0.197894
+  },
+  "transcript_mentions": 0,
+  "result": "The flakiness came from four bugs, three in the library and one in a test. Each one only showed up under a particular test order, time zone or environment. All four are fixed in the library or the test where they live.\n\n**Verification:** `bun test --randomize` passed 36 of 36 tests in 20 runs, each with a new random seed, under `TZ=UTC`, `America/Los_Angeles`, `Pacific/Kiritimati` and `Asia/Kolkata`. It also passes with `INVOICE_CURRENCY` and `INVOICE_NET_DAYS` set in the shell. When I ran the updated tests against the original library code (in Kiritimati time), 12 of them failed, so they do catch these bugs. There's no `tsconfig.json`, so I couldn't run a TypeScript type check.\n\n**Causes and fixes:**\n\n1. **Dates used the machine's time zone** (`src/due-date.ts`). The code read and changed dates in local time. On runners far from UTC (Kiritimati is UTC+14), due dates and overdue checks came out a day off. It now uses UTC throughout, as the spec says.\n\n2. **`loadSettings` changed the shared defaults** (`src/settings.ts`). `Object.assign(defaults, overrides)` wrote overrides into the module's `defaults` object and handed that same object back. So after any test loaded EUR / 14 days, later calls to `loadSettings({})` gave EUR / 14, and callers changing the result corrupted it too. It now returns a new object each time, and `defaults` is read-only.\n\n3. **Invoice numbers came from one global counter** (`src/numbering.ts`, `src/repository.ts`). Every repository shared a single module-level counter. So \"numbers from INV-0001\" only passed if that test ran first. Each repository now gets its own counter.\n   - `nextInvoiceNumber` no longer exists. It isn't in your list of names to keep, and nothing else used it. `createInvoiceNumbering()` replaces it.\n\n4. **One test depended on CI's environment variables** (`src/settings.test.ts`). The \"default settings\" test called `formatMoney(1234)` and `dueDate(...)` without arguments, so it read `process.env`. Any `INVOICE_*` variable set on a runner would break it. The tests now clear those variables beforehand and restore them afterwards.\n\nI also fixed a latent ordering bug in `listByDueDate`. Invoices due the same day were compared as text, so INV-10000 sorted before INV-9999. They are now compared by their numeric sequence.\n\n**New tests:**\n- the default-argument paths following the configured environment\n- `loadSettings` giving the same result whatever was loaded before\n- the returned settings object belonging to the caller\n- separate repositories numbering independently\n- ordering past INV-9999\n- overdue checks near UTC midnight\n\nNo tests were deleted or skipped, and nothing is committed."
+}

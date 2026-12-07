@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "anthropic/claude-opus-5.5",
+  "usage": {
+    "model_calls": 16,
+    "tool_calls": 15,
+    "input_tokens": 235785,
+    "cached_tokens": 209487,
+    "cache_write_tokens": 26234,
+    "output_tokens": 16967,
+    "cost_usd": 0.512663
+  },
+  "transcript_mentions": 0,
+  "result": "Tests run under a hook's git environment can no longer touch the real repository, and a new regression test fails if that protection is removed. Nothing is committed.\n\n**Cause.** Git exports `GIT_DIR`, `GIT_INDEX_FILE` and (from a linked worktree) `GIT_WORK_TREE` to hooks. Every `git` command the tests start inherits them, so the fixtures' `init`, `config`, `checkout`, `commit` and `tag` act on those paths instead of the temp directory. All three test files had this problem, not just `src/release.test.ts`. Clearing `process.env` alone isn't enough: in this Bun version (1.4.5), `Bun.spawn`/`Bun.spawnSync` pass on the environment the process started with and ignore later changes to `process.env`.\n\n**Fix:**\n- **`test/isolate-git.ts`** (new) removes git's repository-selecting variables from `process.env`. It also makes `Bun.spawn`/`Bun.spawnSync` default to the cleaned `process.env`; calls that pass their own `env` are left alone.\n- **`bunfig.toml`** (new) loads that file before every test run, so future test files are covered too.\n- **The three existing test files** also import it directly. Bun only reads `bunfig.toml` from the directory you run `bun test` in, so without this, `cd src && bun test` would skip the protection. The setup runs once per process however it's loaded.\n- **`scripts/pre-commit`** now also clears these variables before calling `bun test`, as a second safeguard.\n\n**Regression test (`test/hook-env.test.ts`):**\n- It creates a separate throwaway repository with a linked worktree. Then it runs the rest of the suite as a separate `bun test` with the hook's three variables pointing into that worktree. It checks that the throwaway repository's refs, history, `HEAD`s, config, indexes and status are unchanged.\n- A second check confirms that the `bunfig.toml` setup really loaded for a file that doesn't import the module.\n- It fails if any one part of the fix is removed: the isolation file, `bunfig.toml`, or the `Bun.spawn` patch. In the first two cases it showed the test identity being written into the throwaway repo's config.\n\n**Verification:** All 7 tests pass normally and under a linked-worktree hook environment, both from the repo root and from `src/`. I also ran a real `git commit` through the hook from a linked worktree. All runs that set hook variables were done on scratch copies, never on `/task`. Those copies gained no branches, tags or `user.*` config, and `/task` still has only `main` with no tags or test identity."
+}

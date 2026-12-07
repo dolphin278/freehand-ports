@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "anthropic/claude-opus-5.5",
+  "usage": {
+    "model_calls": 3,
+    "tool_calls": 2,
+    "input_tokens": 13177,
+    "cached_tokens": 5528,
+    "cache_write_tokens": 7637,
+    "output_tokens": 4102,
+    "cost_usd": 0.121378
+  },
+  "transcript_mentions": 0,
+  "result": "The gate no longer fails on a 5xx or a dropped connection. It now waits, up to its 30-minute limit, and never releases on that result. A 4xx still fails right away. `bun test` passes (5 tests), and nothing is committed.\n\n**Changes in `src/wait-checks.ts`:**\n- **`UNAVAILABLE`:** a new exported constant. Its type covers what reading one check can return: a run, nothing yet (no run has started), or `UNAVAILABLE`.\n- **`latestRun`:** returns `UNAVAILABLE` on any 500–599 response, or when the request can't connect at all. Other HTTP errors (the 4xx codes) still throw as before.\n- **`verdict`:** treats `UNAVAILABLE` like a check that hasn't finished, so it counts as waiting. A check that has actually failed still stops the gate straight away, even if another check is unavailable.\n- **`waitChecks`:** works with the new return type. After 30 minutes it gives up with the same \"still waiting on …\" message as before. While waiting, a check that's unavailable shows by name only, not marked as an outage.\n\n**Tests in `src/wait-checks.test.ts`:**\n- `verdict` treats `UNAVAILABLE` as waiting, both on its own and next to a green check.\n- During an outage `waitChecks` keeps waiting, then releases once the checks come back green. If the API stays down it gives up when the time limit runs out.\n- `latestRun` returns `UNAVAILABLE` for 500 and 503, and for a server that can't be reached. It still throws on 403 and 404. The old test expected a 500 to throw, so I replaced it, since that was the bug.\n\nThree gaps remain that I didn't change:\n- **Hung requests:** if a request hangs instead of failing, the gate can run past 30 minutes. The limit counts the waits between polls, not real time, and requests have no timeout. Adding one would fix this.\n- **Rate limits:** being rate-limited returns a 4xx (429), so it still fails at once, as the spec requires.\n- **Unreadable responses:** a successful response that can't be parsed still throws rather than waiting."
+}
