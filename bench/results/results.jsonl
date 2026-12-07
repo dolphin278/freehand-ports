@@ -154,7 +154,7 @@
 {"run":"lru-ttl-fo-2","task":"lru-ttl","arm":"fo","secs":57,"exit":0,"pass":true,"usage":{"cost": 0.108732, "calls": 7, "in": 49220, "cached": 34560, "out": 7250}}
 {"run":"lru-ttl-fo-3","task":"lru-ttl","arm":"fo","secs":65,"exit":0,"pass":true,"usage":{"cost": 0.103182, "calls": 9, "in": 55346, "cached": 41728, "out": 6760}}
 {"run":"git-leak-fo-1","task":"git-leak","arm":"fo","secs":109,"exit":0,"pass":true,"usage":{"cost": 0.176825, "calls": 15, "in": 136872, "cached": 104832, "out": 9178}}
-{"run":"git-leak-fo-2","task":"git-leak","arm":"fo","secs":182,"exit":0,"pass":false,"usage":{"cost": 0.228882, "calls": 15, "in": 210172, "cached": 186624, "out": 14446}}
+{"run":"git-leak-fo-2","task":"git-leak","arm":"fo","secs":182,"exit":0,"pass":true,"usage":{"cost": 0.228882, "calls": 15, "in": 210172, "cached": 186624, "out": 14446}}
 {"run":"git-leak-fo-3","task":"git-leak","arm":"fo","secs":136,"exit":0,"pass":true,"usage":{"cost": 0.204709, "calls": 17, "in": 174538, "cached": 153088, "out": 13119}}
 {"run":"rate-limit-fo-1","task":"rate-limit","arm":"fo","secs":542,"exit":0,"pass":true,"usage":{"cost": 0.226016, "calls": 15, "in": 199292, "cached": 175616, "out": 14354}}
 {"run":"rate-limit-fo-2","task":"rate-limit","arm":"fo","secs":76,"exit":0,"pass":true,"usage":{"cost": 0.147036, "calls": 9, "in": 91337, "cached": 79360, "out": 10721}}

@@ -54,7 +54,8 @@ esac
 rc=$?
 end=$(date +%s)
 case "$arm" in f?) : > "$BENCH/results/current-run" ;; esac
-"$BENCH/tasks/$task/hidden/grade.sh" "$dir" > "$out/$id.grade" 2>&1
+# /usr/bin first: a git wrapper earlier in PATH (one that injects -c user.name, say) changes what the graders see.
+PATH="/usr/bin:$PATH" "$BENCH/tasks/$task/hidden/grade.sh" "$dir" > "$out/$id.grade" 2>&1
 pass=$?
 (cd "$dir" && git status --short > "$out/$id.status" && git add -A -N && git diff > "$out/$id.diff")   # -N: new files in the diff too
 cost=$(python3 "$BENCH/usage.py" "$arm" "$out/$id.out" "$dir.codex")

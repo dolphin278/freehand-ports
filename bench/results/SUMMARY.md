@@ -82,33 +82,33 @@ Completed tool items, all scored trials (Codex counts executed commands and file
 
 ## Claude Code: Freehand (native) vs default (Claude Opus 5.5)
 
-Model: Claude Opus 5.5, effort high. Cost: Freehand 0.1.3's cost_usd, OpenRouter's bill at Anthropic list price (5-minute cache writes, $5/M); Claude Code's own total_cost_usd (1-hour cache writes, $8/M).
+Model: Claude Opus 5.5, effort high. Cost: both arms' tokens at Anthropic list price with 1-hour cache writes ($4 in, $8 cache write, $0.20 cache read, $20 out per M), which Claude Code's own total_cost_usd uses; OpenRouter billed Freehand's 5-minute writes at $5/M, 15% less.
 
 | task | arm | pass | mean cost | mean time | mean model calls | trial costs | trial times |
 |---|---|---|---|---|---|---|---|
 | ci-wait | Claude Code (default) | 3/3 | $0.37 | 53 s | 6.0 | 0.49, 0.29, 0.32 | 49, 52, 58 |
-| ci-wait | Freehand (native) | 3/3 | $0.13 | 41 s | 3.7 | 0.13, 0.12, 0.13 | 43, 38, 43 |
+| ci-wait | Freehand (native) | 3/3 | $0.15 | 41 s | 3.7 | 0.15, 0.14, 0.15 | 43, 38, 43 |
 | csv-parse | Claude Code (default) | 3/3 | $0.29 | 57 s | 4.3 | 0.31, 0.28, 0.27 | 63, 54, 54 |
-| csv-parse | Freehand (native) | 3/3 | $0.14 | 47 s | 3.7 | 0.13, 0.17, 0.13 | 46, 55, 40 |
+| csv-parse | Freehand (native) | 3/3 | $0.17 | 47 s | 3.7 | 0.16, 0.19, 0.15 | 46, 55, 40 |
 | lru-ttl | Claude Code (default) | 3/3 | $0.34 | 64 s | 6.0 | 0.31, 0.36, 0.34 | 59, 69, 65 |
-| lru-ttl | Freehand (native) | 3/3 | $0.17 | 56 s | 5.7 | 0.17, 0.17, 0.17 | 56, 57, 54 |
+| lru-ttl | Freehand (native) | 3/3 | $0.20 | 56 s | 5.7 | 0.20, 0.20, 0.21 | 56, 57, 54 |
 | git-leak | Claude Code (default) | 3/3 | $0.99 | 251 s | 20.0 | 1.10, 0.82, 1.06 | 272, 203, 277 |
-| git-leak | Freehand (native) | 3/3 | $0.46 | 162 s | 14.3 | 0.41, 0.46, 0.51 | 144, 162, 179 |
+| git-leak | Freehand (native) | 3/3 | $0.53 | 162 s | 14.3 | 0.47, 0.53, 0.59 | 144, 162, 179 |
 | rate-limit | Claude Code (default) | 3/3 | $0.75 | 309 s | 11.7 | 0.91, 0.69, 0.66 | 214, 350, 364 |
-| rate-limit | Freehand (native) | 3/3 | $0.30 | 240 s | 6.3 | 0.32, 0.31, 0.26 | 230, 283, 208 |
+| rate-limit | Freehand (native) | 3/3 | $0.34 | 240 s | 6.3 | 0.37, 0.36, 0.29 | 230, 283, 208 |
 | flaky-suite | Claude Code (default) | 3/3 | $0.43 | 90 s | 7.7 | 0.48, 0.41, 0.41 | 97, 83, 89 |
-| flaky-suite | Freehand (native) | 3/3 | $0.21 | 65 s | 6.7 | 0.22, 0.20, 0.19 | 71, 64, 61 |
+| flaky-suite | Freehand (native) | 3/3 | $0.25 | 65 s | 6.7 | 0.27, 0.24, 0.24 | 71, 64, 61 |
 
-Sum of per-task means over 6 tasks: Claude Code (default) $3.17, 824 s, 18/18 passed; Freehand (native) $1.40, 611 s, 18/18 passed. Freehand (native) vs default, in total: cost 56% lower, wall time 26% lower.
+Sum of per-task means over 6 tasks: Claude Code (default) $3.17, 824 s, 18/18 passed; Freehand (native) $1.64, 611 s, 18/18 passed. Freehand (native) vs default, in total: cost 48% lower, wall time 26% lower.
 
 Per task, Freehand (native) vs default:
 
-- ci-wait: cost 66% lower, time 22% lower
-- csv-parse: cost 51% lower, time 18% lower
-- lru-ttl: cost 50% lower, time 13% lower
-- git-leak: cost 54% lower, time 36% lower
-- rate-limit: cost 61% lower, time 22% lower
-- flaky-suite: cost 53% lower, time 27% lower
+- ci-wait: cost 59% lower, time 22% lower
+- csv-parse: cost 42% lower, time 18% lower
+- lru-ttl: cost 40% lower, time 13% lower
+- git-leak: cost 47% lower, time 36% lower
+- rate-limit: cost 55% lower, time 22% lower
+- flaky-suite: cost 42% lower, time 27% lower
 
 Excluded trials (no usage record, or the run was cut off, so no cost): flaky-suite-cb-3 (87 s, grader passed, rerun).
 
@@ -117,9 +117,9 @@ Where the cost goes, all scored trials (input = uncached + cache write + cache r
 | arm | trials | mean model calls | mean input tokens per call | mean input cost | mean output cost |
 |---|---|---|---|---|---|
 | Claude Code (default) | 18 | 9.3 | 48K | $0.294 | $0.235 |
-| Freehand (native) | 18 | 6.7 | 10K | $0.077 | $0.156 |
+| Freehand (native) | 18 | 6.7 | 10K | $0.117 | $0.156 |
 
-Freehand (native) vs claude-freehand over 6 tasks: cost $1.40 vs $1.78 (21% lower), wall time 611 s vs 630 s (3% lower), passed 18/18 vs 18/18.
+Freehand (native) vs claude-freehand over 6 tasks: cost $1.64 vs $1.78 (8% lower), wall time 611 s vs 630 s (3% lower), passed 18/18 vs 18/18.
 Trials whose Freehand event log mentions transcript.json (the model reading or editing its own context): 0 of 18.
 
 ## Codex: Freehand (native) vs default (gpt-6.2-astra)
@@ -166,7 +166,7 @@ Trials whose Freehand event log mentions transcript.json (the model reading or e
 
 ## OpenCode: Freehand (native) vs default (Kimi K3.1 Pro)
 
-Model: Kimi K3.1 Pro, default effort. Cost: Freehand 0.1.3's cost_usd, OpenRouter's bill, which equals Moonshot's list price; OpenCode tokens at Moonshot list price ($2 in, $0.20 cached, $2 cache write, $10 out per M).
+Model: Kimi K3.1 Pro, default effort. Cost: Freehand 0.1.3's cost_usd, which is Moonshot's list price ($2 in, $0.20 cached, $10 out per M; OpenRouter's per-call costs in fh-calls.jsonl sum 3% lower); OpenCode tokens at Moonshot list price ($2 in, $0.20 cached, $2 cache write, $10 out per M).
 
 | task | arm | pass | mean cost | mean time | mean model calls | trial costs | trial times |
 |---|---|---|---|---|---|---|---|
@@ -177,13 +177,13 @@ Model: Kimi K3.1 Pro, default effort. Cost: Freehand 0.1.3's cost_usd, OpenRoute
 | lru-ttl | OpenCode (default) | 3/3 | $0.18 | 131 s | 9.7 | 0.19, 0.19, 0.15 | 135, 150, 108 |
 | lru-ttl | Freehand (native) | 3/3 | $0.11 | 68 s | 8.7 | 0.11, 0.11, 0.10 | 82, 57, 65 |
 | git-leak | OpenCode (default) | 1/3 | $0.51 | 348 s | 23.0 | 0.33, 0.57, 0.64 | 277, 376, 390 |
-| git-leak | Freehand (native) | 2/3 | $0.20 | 142 s | 15.7 | 0.18, 0.23, 0.20 | 109, 182, 136 |
+| git-leak | Freehand (native) | 3/3 | $0.20 | 142 s | 15.7 | 0.18, 0.23, 0.20 | 109, 182, 136 |
 | rate-limit | OpenCode (default) | 3/3 | $0.37 | 354 s | 12.0 | 0.26, 0.36, 0.48 | 224, 426, 411 |
 | rate-limit | Freehand (native) | 3/3 | $0.18 | 251 s | 10.3 | 0.23, 0.15, 0.17 | 542, 76, 134 |
 | flaky-suite | OpenCode (default) | 3/3 | $0.28 | 201 s | 14.3 | 0.23, 0.28, 0.31 | 174, 218, 211 |
 | flaky-suite | Freehand (native) | 3/3 | $0.09 | 44 s | 7.3 | 0.10, 0.07, 0.09 | 68, 27, 37 |
 
-Sum of per-task means over 6 tasks: OpenCode (default) $1.65, 1270 s, 16/18 passed; Freehand (native) $0.71, 576 s, 17/18 passed. Freehand (native) vs default, in total: cost 57% lower, wall time 55% lower.
+Sum of per-task means over 6 tasks: OpenCode (default) $1.65, 1270 s, 16/18 passed; Freehand (native) $0.71, 576 s, 18/18 passed. Freehand (native) vs default, in total: cost 57% lower, wall time 55% lower.
 
 Per task, Freehand (native) vs default:
 
@@ -203,7 +203,7 @@ Where the cost goes, all scored trials (input = uncached + cache write + cache r
 | OpenCode (default) | 18 | 13.2 | 22K | $0.124 | $0.152 |
 | Freehand (native) | 18 | 8.8 | 9K | $0.044 | $0.074 |
 
-Freehand (native) vs opencode-freehand over 6 tasks: cost $0.71 vs $1.13 (37% lower), wall time 576 s vs 971 s (41% lower), passed 17/18 vs 18/18.
+Freehand (native) vs opencode-freehand over 6 tasks: cost $0.71 vs $1.13 (37% lower), wall time 576 s vs 971 s (41% lower), passed 18/18 vs 18/18.
 Trials whose Freehand event log mentions transcript.json (the model reading or editing its own context): 0 of 18.
 
 ## OpenCode: opencode-freehand vs default (Kimi K3.1 Pro (OpenCode Go))

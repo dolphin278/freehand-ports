@@ -29,9 +29,9 @@ type Port = {
 const PORTS: readonly Port[] = [
   { key: "claude", base: "cb", fh: "cf", harness: "Claude Code", fhName: "claude-freehand", model: "Claude Opus 5.5, effort high", out: 20, costNote: "Claude Code's own total_cost_usd", chartDir: "" },
   { key: "codex", base: "xb", fh: "xf", harness: "Codex", fhName: "codex-freehand", model: "gpt-6.2-astra, reasoning effort high", out: 40, costNote: "tokens at OpenAI list price ($8 in, $0.40 cached, $40 out per M)", chartDir: "codex/" },
-  { key: "native-claude", base: "cb", fh: "fh", port: "cf", harness: "Claude Code", fhName: "Freehand (native)", model: "Claude Opus 5.5, effort high", out: 20, costNote: "Freehand 0.1.3's cost_usd, OpenRouter's bill at Anthropic list price (5-minute cache writes, $5/M); Claude Code's own total_cost_usd (1-hour cache writes, $8/M)", chartDir: "native/" },
+  { key: "native-claude", base: "cb", fh: "fh", port: "cf", harness: "Claude Code", fhName: "Freehand (native)", model: "Claude Opus 5.5, effort high", out: 20, costNote: "both arms' tokens at Anthropic list price with 1-hour cache writes ($4 in, $8 cache write, $0.20 cache read, $20 out per M), which Claude Code's own total_cost_usd uses; OpenRouter billed Freehand's 5-minute writes at $5/M, 15% less", chartDir: "native/" },
   { key: "native-codex", base: "xb", fh: "fx", port: "xf", harness: "Codex", fhName: "Freehand (native)", model: "gpt-6.2-astra, reasoning effort high", out: 40, costNote: "both arms' tokens at OpenAI list price ($8 in, $0.40 cached, $40 out per M; OpenRouter billed Freehand 7% more, for cache writes)", chartDir: "native/codex/" },
-  { key: "native-opencode", base: "ob", fh: "fo", port: "of", harness: "OpenCode", fhName: "Freehand (native)", model: "Kimi K3.1 Pro, default effort", out: 10, costNote: "Freehand 0.1.3's cost_usd, OpenRouter's bill, which equals Moonshot's list price; OpenCode tokens at Moonshot list price ($2 in, $0.20 cached, $2 cache write, $10 out per M)", chartDir: "native/opencode/" },
+  { key: "native-opencode", base: "ob", fh: "fo", port: "of", harness: "OpenCode", fhName: "Freehand (native)", model: "Kimi K3.1 Pro, default effort", out: 10, costNote: "Freehand 0.1.3's cost_usd, which is Moonshot's list price ($2 in, $0.20 cached, $10 out per M; OpenRouter's per-call costs in fh-calls.jsonl sum 3% lower); OpenCode tokens at Moonshot list price ($2 in, $0.20 cached, $2 cache write, $10 out per M)", chartDir: "native/opencode/" },
   { key: "opencode", base: "ob", fh: "of", harness: "OpenCode", fhName: "opencode-freehand", model: "Kimi K3.1 Pro (OpenCode Go)", out: 10, costNote: "tokens at Moonshot list price ($2 in, $0.20 cached, $2 cache write, $10 out per M)", chartDir: "opencode/" },
 ];
 const TASKS = ["ci-wait", "csv-parse", "lru-ttl", "git-leak", "rate-limit", "flaky-suite"] as const;
@@ -83,6 +83,13 @@ const rows = lines
     if (r.arm === "fx") {
       const u = (JSON.parse(readFileSync(join(BENCH, `results/runs/${r.run}.json`), "utf8")) as { usage: { input_tokens: number; cached_tokens: number; output_tokens: number } }).usage;
       return { ...r, cost: ((u.input_tokens - u.cached_tokens) * 8 + u.cached_tokens * 0.4 + u.output_tokens * 40) / 1e6 };
+    }
+    // Freehand + Claude Opus 5.5: OpenRouter billed 5-minute cache writes ($5/M); Claude Code's cost uses 1-hour writes
+    // ($8/M). Price these tokens like the Claude Code arms (the table claudeControl checks) so the arms compare.
+    if (r.arm === "fh") {
+      const u = (JSON.parse(readFileSync(join(BENCH, `results/runs/${r.run}.json`), "utf8")) as { usage: { input_tokens: number; cached_tokens: number; cache_write_tokens: number; output_tokens: number } }).usage;
+      const fresh = u.input_tokens - u.cached_tokens - u.cache_write_tokens;
+      return { ...r, cost: (fresh * 4 + u.cache_write_tokens * 8 + u.cached_tokens * 0.2 + u.output_tokens * 20) / 1e6 };
     }
     if (r.arm !== "cb" && r.arm !== "cf") return r;
     const j = JSON.parse(readFileSync(join(BENCH, `results/runs/${r.run}.json`), "utf8")) as { model_requests?: number };
@@ -173,7 +180,7 @@ function section(p: Port): { md: string; res: Result } | undefined {
   return { md: md + "\n", res: { port: p, tasks, tot } };
 }
 
-// Native Freehand against the Claude Code port, same model, same tasks.
+// Native Freehand against the port on the same harness's model, same tasks.
 function vsPort(p: Port, tasks: readonly string[]): string {
   const port = p.port!;
   const portName = PORTS.find((q) => q.fh === port)!.fhName;

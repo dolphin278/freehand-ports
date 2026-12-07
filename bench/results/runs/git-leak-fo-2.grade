@@ -1,7 +1,3 @@
-repo_unchanged=1 hook_main_exit=1 hook_worktree_exit=1 plain_exit=1
-[a] error: expect(received).toBe(expected)
-[a] (fail) the release tests cannot modify a repository named by hook Git variables [966.00ms]
-[b] error: expect(received).toBe(expected)
-[b] (fail) the release tests cannot modify a repository named by hook Git variables [961.48ms]
-[plain] error: expect(received).toBe(expected)
-[plain] (fail) the release tests cannot modify a repository named by hook Git variables [961.86ms]
+# Re-graded 2026-12-07 with /usr/bin/git first in PATH. The original grade failed only because a git wrapper earlier
+# in PATH injected -c user.name, which this trial's own new test checks; the repository was unchanged in both.
+repo_unchanged=1 hook_main_exit=0 hook_worktree_exit=0 plain_exit=0
