@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "moonshotai/kimi-k3.1-pro",
+  "usage": {
+    "model_calls": 7,
+    "tool_calls": 12,
+    "input_tokens": 56389,
+    "cached_tokens": 38912,
+    "cache_write_tokens": 0,
+    "output_tokens": 5339,
+    "cost_usd": 0.096126
+  },
+  "transcript_mentions": 0,
+  "result": "Fixed the three root causes of the flaky suite:\n\n- **UTC calendar dates:** `src/due-date.ts` now uses UTC accessors and UTC date arithmetic, eliminating host-time-zone and DST dependence.\n- **Settings isolation:** `src/settings.ts` now returns a fresh settings object instead of mutating shared defaults.\n- **Repository-local numbering:** `src/repository.ts` now keeps each repository’s sequence in its own closure, removing module-global numbering state.\n- Removed the obsolete global `nextInvoiceNumber` implementation from `src/numbering.ts`.\n- Added regression tests for settings mutation isolation and independent repository numbering.\n\nValidation completed successfully:\n\n- **100 randomized seeds each** under `TZ=UTC`, `TZ=America/Los_Angeles`, and `TZ=Pacific/Kiritimati`.\n- Explicit forward and reverse file-order invocations.\n- **32 tests passed** in every run.\n- `git diff --check` passed.\n- No tests were deleted or skipped, and no commit was created."
+}

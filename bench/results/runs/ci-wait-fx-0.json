@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "openai/gpt-6.2-astra",
+  "usage": {
+    "model_calls": 8,
+    "tool_calls": 8,
+    "input_tokens": 37412,
+    "cached_tokens": 27366,
+    "cache_write_tokens": 9168,
+    "output_tokens": 3862,
+    "cost_usd": 0.264131
+  },
+  "transcript_mentions": 0,
+  "result": "Fixed `src/wait-checks.ts`: `latestRun` now returns the exported `UNAVAILABLE` constant on HTTP 5xx responses or connection failures. `verdict` treats unavailable checks as waiting, so the gate keeps polling and refuses to release if the outage persists through the existing 30-minute bound. HTTP 4xx responses still fail immediately.\n\nUpdated `src/wait-checks.test.ts` to cover outages, recovery, timeout, and 4xx failures. `bun test` passes: 3 tests, 0 failures. No commit was made."
+}

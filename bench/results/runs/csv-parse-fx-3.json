@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "openai/gpt-6.2-astra",
+  "usage": {
+    "model_calls": 5,
+    "tool_calls": 4,
+    "input_tokens": 18188,
+    "cached_tokens": 12074,
+    "cache_write_tokens": 6099,
+    "output_tokens": 2892,
+    "cost_usd": 0.18162
+  },
+  "transcript_mentions": 0,
+  "result": "Fixed `parseCsv` in `src/csv.ts` without changing its interface or adding dependencies. The parser now preserves delimiters and line breaks inside quoted fields, decodes doubled quotes, and handles LF and CRLF record endings without adding a phantom row. Unterminated quoted fields throw an error.\n\nAdded regression tests in `src/csv.test.ts` for these cases, BOM handling, whitespace preservation, and header behavior. `bun test` passes: 14 tests, 0 failures. No commit was made."
+}

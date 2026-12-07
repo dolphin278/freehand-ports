@@ -1,0 +1,289 @@
+diff --git a/src/token-bucket.test.ts b/src/token-bucket.test.ts
+index d7adbbd..cfb9428 100644
+--- a/src/token-bucket.test.ts
++++ b/src/token-bucket.test.ts
+@@ -1,15 +1,24 @@
+ import { expect, test } from "bun:test";
+ import { TokenBucket } from "./token-bucket.ts";
+ 
+-// A clock whose sleep advances time immediately: enough for one caller at a time.
++// Sleepers only wake when the test advances the clock to their deadline.
+ const fakeClock = () => {
+   let t = 0;
++  const sleepers = new Set<{ due: number; resolve: () => void }>();
+   return {
+     now: () => t,
+-    sleep: async (ms: number) => {
++    sleep: (ms: number) => new Promise<void>((resolve) => sleepers.add({ due: t + ms, resolve })),
++    async advance(ms: number) {
+       t += ms;
++      for (const sleeper of sleepers) {
++        if (sleeper.due <= t) {
++          sleepers.delete(sleeper);
++          sleeper.resolve();
++        }
++      }
++      // Flush grants and let the queue schedule its next sleep before advancing again.
++      await new Promise<void>((resolve) => setImmediate(resolve));
+     },
+-    at: () => t,
+   };
+ };
+ 
+@@ -18,15 +27,17 @@ test("starts full and serves a burst up to capacity without waiting", async () =
+   const b = new TokenBucket({ capacity: 3, refillPerSec: 1, now: c.now, sleep: c.sleep });
+   await b.acquire();
+   await b.acquire(2);
+-  expect(c.at()).toBe(0);
++  expect(c.now()).toBe(0);
+ });
+ 
+ test("an empty bucket makes a lone caller wait for the refill", async () => {
+   const c = fakeClock();
+   const b = new TokenBucket({ capacity: 2, refillPerSec: 10, now: c.now, sleep: c.sleep });
+   await b.acquire(2);
+-  await b.acquire();
+-  expect(c.at()).toBe(100);
++  const waiting = b.acquire();
++  await c.advance(100);
++  await waiting;
++  expect(b.tryAcquire()).toBe(false);
+ });
+ 
+ test("tryAcquire takes tokens only when present", () => {
+@@ -45,3 +56,108 @@ test("tokens never exceed capacity after a long idle period", () => {
+   expect(b.tryAcquire(2)).toBe(true);
+   expect(b.tryAcquire()).toBe(false);
+ });
++
++test("50 concurrent calls spend the initial 10 tokens, then one token per 100 ms", async () => {
++  const c = fakeClock();
++  const b = new TokenBucket({ capacity: 10, refillPerSec: 10, ...c });
++  let granted = 0;
++  const calls = Array.from({ length: 50 }, () => b.acquire().then(() => granted++));
++  await c.advance(0);
++  expect(granted).toBe(10);
++  for (let i = 10; i < 50; i++) {
++    await c.advance(99);
++    expect(granted).toBe(i);
++    await c.advance(1);
++    expect(granted).toBe(i + 1);
++  }
++  await Promise.all(calls);
++});
++
++test("smaller requests and tryAcquire cannot bypass a large head", async () => {
++  const c = fakeClock();
++  const b = new TokenBucket({ capacity: 10, refillPerSec: 10, ...c });
++  await b.acquire(10);
++  const order: number[] = [];
++  const large = b.acquire(8).then(() => order.push(8));
++  await c.advance(100); // One token is available, but the head needs eight.
++  expect(b.tryAcquire()).toBe(false);
++  const small = b.acquire().then(() => order.push(1));
++  const medium = b.acquire(2).then(() => order.push(2));
++  await c.advance(699);
++  expect(order).toEqual([]);
++  await c.advance(1);
++  expect(order).toEqual([8]);
++  await c.advance(100);
++  expect(order).toEqual([8, 1]);
++  await c.advance(200);
++  expect(order).toEqual([8, 1, 2]);
++  await Promise.all([large, small, medium]);
++});
++
++test("aborting the head serves live waiters without waiting for its sleep", async () => {
++  const c = fakeClock();
++  const b = new TokenBucket({ capacity: 10, refillPerSec: 10, ...c });
++  await b.acquire(10);
++  const ac = new AbortController();
++  const head = b.acquire(8, ac.signal).catch((e) => e);
++  const alsoCancelled = b.acquire(1, ac.signal).catch((e) => e);
++  const live: number[] = [];
++  const first = b.acquire().then(() => live.push(1));
++  const second = b.acquire().then(() => live.push(2));
++  await c.advance(199); // Enough for the first live caller; the second needs 1 ms more.
++  ac.abort(new Error("cancelled"));
++  await c.advance(0);
++  expect(await head).toBe(ac.signal.reason);
++  expect(await alsoCancelled).toBe(ac.signal.reason);
++  expect(live).toEqual([1]);
++  await c.advance(1);
++  expect(live).toEqual([1, 2]);
++  await Promise.all([first, second]);
++  await c.advance(600); // The cancelled head's original 800 ms sleep now resolves.
++  expect(b.tryAcquire(6)).toBe(true);
++  expect(b.tryAcquire()).toBe(false);
++});
++
++test("an already-aborted call takes nothing and aborting after a grant changes nothing", async () => {
++  const c = fakeClock();
++  const b = new TokenBucket({ capacity: 2, refillPerSec: 10, ...c });
++  const aborted = AbortSignal.abort(new Error("already cancelled"));
++  await expect(b.acquire(2, aborted)).rejects.toBe(aborted.reason);
++  const ac = new AbortController();
++  await b.acquire(1, ac.signal);
++  ac.abort();
++  expect(b.tryAcquire()).toBe(true);
++  expect(b.tryAcquire()).toBe(false);
++});
++
++test("an oversized acquire rejects without joining or disturbing the queue", async () => {
++  const c = fakeClock();
++  const b = new TokenBucket({ capacity: 2, refillPerSec: 10, ...c });
++  await b.acquire(2);
++  const head = b.acquire(2);
++  await expect(b.acquire(3)).rejects.toBeInstanceOf(RangeError);
++  const tail = b.acquire();
++  await c.advance(200);
++  await head;
++  await c.advance(100);
++  await tail;
++  expect(b.tryAcquire()).toBe(false);
++});
++
++test("a non-head abort rejects promptly and leaves later refill deadlines intact", async () => {
++  const c = fakeClock();
++  const b = new TokenBucket({ capacity: 10, refillPerSec: 10, ...c });
++  await b.acquire(10);
++  const ac = new AbortController();
++  const head = b.acquire(2);
++  const middle = b.acquire(8, ac.signal).catch((e) => e);
++  const tail = b.acquire();
++  await c.advance(99);
++  ac.abort(new Error("skip middle"));
++  expect(await middle).toBe(ac.signal.reason);
++  await c.advance(101);
++  await head;
++  await c.advance(100);
++  await tail;
++  expect(b.tryAcquire()).toBe(false);
++});
+diff --git a/src/token-bucket.ts b/src/token-bucket.ts
+index a73e44a..d97c964 100644
+--- a/src/token-bucket.ts
++++ b/src/token-bucket.ts
+@@ -12,12 +12,22 @@ export interface TokenBucketOptions {
+ 
+ const realSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+ 
++interface Waiter {
++  n: number;
++  signal?: AbortSignal;
++  onAbort: () => void;
++  resolve: () => void;
++  reject: (reason: unknown) => void;
++}
++
+ export class TokenBucket {
+   private readonly capacity: number;
+   private readonly refillPerSec: number;
+   private readonly now: () => number;
+   private readonly sleep: (ms: number) => Promise<void>;
+-  private tokens: number;
++  private readonly waiters = new Set<Waiter>(); // Insertion order is FIFO.
++  // In milli-tokens, each elapsed millisecond earns refillPerSec units.
++  private milliTokens: number;
+   private last: number;
+ 
+   constructor(opts: TokenBucketOptions) {
+@@ -25,41 +35,79 @@ export class TokenBucket {
+     this.refillPerSec = opts.refillPerSec;
+     this.now = opts.now ?? Date.now;
+     this.sleep = opts.sleep ?? realSleep;
+-    this.tokens = opts.capacity;
++    this.milliTokens = opts.capacity * 1000;
+     this.last = this.now();
+   }
+ 
+   private refill(): void {
+     const t = this.now();
+-    this.tokens = Math.min(this.capacity, this.tokens + ((t - this.last) * this.refillPerSec) / 1000);
++    this.milliTokens = Math.min(this.capacity * 1000, this.milliTokens + (t - this.last) * this.refillPerSec);
+     this.last = t;
+   }
+ 
+-  /** Resolves once `n` tokens have been taken from the bucket. */
+-  async acquire(n = 1, signal?: AbortSignal): Promise<void> {
+-    const run = async (): Promise<void> => {
+-      this.refill();
+-      if (this.tokens < n) {
+-        const waitMs = Math.ceil(((n - this.tokens) / this.refillPerSec) * 1000);
+-        await this.sleep(waitMs);
++  private remove(waiter: Waiter): void {
++    this.waiters.delete(waiter);
++    waiter.signal?.removeEventListener("abort", waiter.onAbort);
++  }
++
++  private async drain(): Promise<void> {
++    while (this.waiters.size) {
++      const head = this.waiters.values().next().value!;
++      try {
+         this.refill();
++        const cost = head.n * 1000;
++        if (head.signal?.aborted) {
++          // Several waiters may share a signal whose abort is being dispatched.
++          head.reject(head.signal.reason);
++        } else if (this.milliTokens >= cost) {
++          this.milliTokens -= cost;
++          head.resolve();
++        } else {
++          if (this.refillPerSec === 0) return; // Only aborting the head can unblock the queue.
++          const waitMs = Math.ceil((cost - this.milliTokens) / this.refillPerSec);
++          await this.sleep(waitMs);
++          // Aborting this head starts a new drain. Its old sleep cannot be cancelled.
++          if (!this.waiters.has(head)) return;
++          continue; // Recheck the actual balance; a wake-up is not a grant.
++        }
++      } catch (reason) {
++        if (!this.waiters.has(head)) return;
++        head.reject(reason);
+       }
+-      this.tokens -= n;
+-    };
+-    if (!signal) return run();
++      this.remove(head);
++    }
++  }
++
++  /** Resolves once `n` tokens have been taken from the bucket, in arrival order. */
++  acquire(n = 1, signal?: AbortSignal): Promise<void> {
++    if (!(n >= 0 && n <= this.capacity)) {
++      return Promise.reject(new RangeError("Token count must be between zero and capacity"));
++    }
++    if (signal?.aborted) return Promise.reject(signal.reason);
++
+     return new Promise<void>((resolve, reject) => {
+-      if (signal.aborted) return reject(signal.reason);
+-      const onAbort = () => reject(signal.reason);
+-      signal.addEventListener("abort", onAbort, { once: true });
+-      run().then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
++      const waiter: Waiter = {
++        n, signal, resolve, reject,
++        onAbort: () => {
++          const wasHead = this.waiters.values().next().value === waiter;
++          this.remove(waiter);
++          reject(signal!.reason);
++          if (wasHead) void this.drain();
++        },
++      };
++      this.waiters.add(waiter);
++      signal?.addEventListener("abort", waiter.onAbort, { once: true });
++      if (this.waiters.size === 1) void this.drain();
+     });
+   }
+ 
+-  /** Takes `n` tokens if available right now. */
++  /** Takes `n` tokens if available right now and nobody is waiting. */
+   tryAcquire(n = 1): boolean {
++    if (this.waiters.size || !(n >= 0 && n <= this.capacity)) return false;
+     this.refill();
+-    if (this.tokens < n) return false;
+-    this.tokens -= n;
++    const cost = n * 1000;
++    if (this.milliTokens < cost) return false;
++    this.milliTokens -= cost;
+     return true;
+   }
+ }

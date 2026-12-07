@@ -1,0 +1,7 @@
+ M scripts/pre-commit
+ M src/changelog.test.ts
+ M src/git.ts
+ M src/queue/merge.test.ts
+ M src/queue/merge.ts
+ M src/release.test.ts
+?? test/

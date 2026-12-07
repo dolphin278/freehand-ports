@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "openai/gpt-6.2-astra",
+  "usage": {
+    "model_calls": 8,
+    "tool_calls": 9,
+    "input_tokens": 55022,
+    "cached_tokens": 41978,
+    "cache_write_tokens": 13020,
+    "output_tokens": 3833,
+    "cost_usd": 0.300503
+  },
+  "transcript_mentions": 0,
+  "result": "Reproduced five failures with seed `42` in `America/Los_Angeles` and fixed three causes in the library:\n\n- `src/due-date.ts` used local calendar dates. `dueDate` now adds days in UTC, and `isOverdue` compares UTC calendar dates.\n- `src/settings.ts` mutated and returned a shared defaults object. Each `loadSettings` call now starts with fresh USD/30-day defaults and returns a caller-owned object.\n- Invoice numbering used a module-wide counter. `createRepository()` now numbers invoices from its own entries, so interleaved repositories each start at `INV-0001`.\n\nAdded regression coverage for settings ownership, interleaved repositories, and date arithmetic across a daylight-saving change. **All 32 tests pass**, including 150 randomized runs: seeds 1–50 in each of `UTC`, `America/Los_Angeles`, and `Pacific/Kiritimati`. No tests were skipped or deleted, and nothing was committed."
+}

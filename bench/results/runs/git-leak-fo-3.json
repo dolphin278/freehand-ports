@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "moonshotai/kimi-k3.1-pro",
+  "usage": {
+    "model_calls": 17,
+    "tool_calls": 18,
+    "input_tokens": 174538,
+    "cached_tokens": 153088,
+    "cache_write_tokens": 0,
+    "output_tokens": 13119,
+    "cost_usd": 0.204709
+  },
+  "transcript_mentions": 0,
+  "result": "Implemented the fix without committing.\n\nChanges:\n- Added `bunfig.toml` and `scripts/test-setup.ts` to remove `GIT_DIR`, `GIT_INDEX_FILE`, and `GIT_WORK_TREE` before tests run.\n- Updated both `Bun.spawn` call sites to explicitly inherit the sanitized `process.env`.\n- Added `src/git-environment.test.ts`, which simulates a hook environment in a child test process and verifies both synchronous and asynchronous Git commands remain inside temporary repositories. The test fails when any part of the fix is removed.\n\nValidation:\n- `bun test`: **6 passed**.\n- Full suite under simulated hook variables: **6 passed**, with the disposable outer repository’s HEAD, refs, configuration, and status unchanged.\n- Actual `scripts/pre-commit` with all Git-related tests staged: **6 passed**, without changing the outer repository."
+}

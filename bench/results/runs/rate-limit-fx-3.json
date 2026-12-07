@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "openai/gpt-6.2-astra",
+  "usage": {
+    "model_calls": 9,
+    "tool_calls": 8,
+    "input_tokens": 87491,
+    "cached_tokens": 69408,
+    "cache_write_tokens": 18056,
+    "output_tokens": 10402,
+    "cost_usd": 0.624619
+  },
+  "transcript_mentions": 0,
+  "result": "Fixed `src/token-bucket.ts` so only the front of the FIFO queue can spend tokens. `tryAcquire` cannot bypass waiters, and oversized requests reject immediately with `RangeError`. Aborted waiters reject with the signal’s reason without consuming tokens; aborting the head immediately gives the next waiter a turn.\n\nAdded deterministic tests in `src/token-bucket.test.ts`. The 50-call reproduction now grants 10 immediately and one every 100 ms afterward, with the last grant at 4 seconds on the injected clock.\n\n`bun test`: **10 passed, 0 failed**. No commit was made."
+}

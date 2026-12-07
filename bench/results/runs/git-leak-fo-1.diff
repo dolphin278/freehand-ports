@@ -1,0 +1,80 @@
+diff --git a/bunfig.toml b/bunfig.toml
+new file mode 100644
+index 0000000..8755352
+--- /dev/null
++++ b/bunfig.toml
+@@ -0,0 +1,2 @@
++[test]
++preload = ["./test/setup.ts"]
+diff --git a/src/test-environment.test.ts b/src/test-environment.test.ts
+new file mode 100644
+index 0000000..e65633f
+--- /dev/null
++++ b/src/test-environment.test.ts
+@@ -0,0 +1,22 @@
++import { expect, test } from "bun:test";
++import { join } from "node:path";
++
++const root = join(import.meta.dir, "..");
++
++test("tests run without the repository paths exported by git hooks", () => {
++  const result = Bun.spawnSync({
++    cmd: [process.execPath, "test", "./test/fixtures/git-hook-environment.ts"],
++    cwd: root,
++    env: {
++      ...process.env,
++      GIT_DIR: join(root, ".git-does-not-exist"),
++      GIT_INDEX_FILE: join(root, ".git-does-not-exist", "index"),
++      GIT_WORK_TREE: root,
++    },
++    stdout: "pipe",
++    stderr: "pipe",
++  });
++
++  expect(result.stderr.toString()).toContain("1 pass");
++  expect(result.exitCode).toBe(0);
++});
+diff --git a/test/fixtures/git-hook-environment.ts b/test/fixtures/git-hook-environment.ts
+new file mode 100644
+index 0000000..afc29df
+--- /dev/null
++++ b/test/fixtures/git-hook-environment.ts
+@@ -0,0 +1,17 @@
++import { expect, test } from "bun:test";
++import { join } from "node:path";
++
++test("git hook variables cannot leak into tests or their child processes", () => {
++  expect(process.env.GIT_DIR).toBeUndefined();
++  expect(process.env.GIT_INDEX_FILE).toBeUndefined();
++  expect(process.env.GIT_WORK_TREE).toBeUndefined();
++
++  const result = Bun.spawnSync({
++    cmd: ["git", "rev-parse", "--git-dir"],
++    cwd: join(import.meta.dir, "../.."),
++    stdout: "pipe",
++    stderr: "pipe",
++  });
++  expect(result.stderr.toString()).toBe("");
++  expect(result.exitCode).toBe(0);
++});
+diff --git a/test/setup.ts b/test/setup.ts
+new file mode 100644
+index 0000000..3ce6b24
+--- /dev/null
++++ b/test/setup.ts
+@@ -0,0 +1,15 @@
++// Git hooks export repository-specific paths to every child process. Tests create
++// their own repositories, so these variables must not redirect their git commands
++// back to the repository that invoked the hook.
++for (const name of ["GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE"]) {
++  delete process.env[name];
++}
++
++// Bun.spawn and Bun.spawnSync retain the environment from process startup when
++// no `env` option is supplied, even after process.env has been changed. Supply
++// the sanitized environment explicitly unless the caller provided its own.
++const spawn = Bun.spawn.bind(Bun);
++Bun.spawn = (options) => spawn({ env: process.env, ...options });
++
++const spawnSync = Bun.spawnSync.bind(Bun);
++Bun.spawnSync = (options) => spawnSync({ env: process.env, ...options });

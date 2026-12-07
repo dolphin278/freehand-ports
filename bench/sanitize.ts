@@ -44,7 +44,7 @@ for (const f of readdirSync(RUNS)) {
           result: ev.filter((e) => e["type"] === "text").map((e) => part(e)["text"]).at(-1),
         };
     writeFileSync(join(RUNS, f.replace(/\.out$/, ".json")), scrub(JSON.stringify(out, null, 2)) + "\n");
-  } else if (f.endsWith(".out") && /-fh-\d+\.out$/.test(f)) {
+  } else if (f.endsWith(".out") && /-f[hxo]-\d+\.out$/.test(f)) {
     // Freehand --json: the last line is the result; count bash calls whose command names its own transcript.json.
     const ls = readFileSync(p, "utf8").trim().split("\n");
     let d: Record<string, unknown>;

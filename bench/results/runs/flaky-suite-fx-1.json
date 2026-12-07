@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "openai/gpt-6.2-astra",
+  "usage": {
+    "model_calls": 8,
+    "tool_calls": 9,
+    "input_tokens": 63280,
+    "cached_tokens": 48716,
+    "cache_write_tokens": 14540,
+    "output_tokens": 3661,
+    "cost_usd": 0.311519
+  },
+  "transcript_mentions": 0,
+  "result": "Fixed three library bugs behind the flaky runs: `dueDate` and `isOverdue` now use UTC calendar dates, `loadSettings` applies overrides to a fresh copy of the defaults, and each repository numbers its own invoices starting at `INV-0001`. The existing due-date sort and invoice-number tie-breaker were unchanged.\n\nAdded regression coverage for settings ownership and interleaved additions to two repositories, so those bugs are caught regardless of test order.\n\n**Verified:** `bun test` passed all 31 tests. Shuffled runs also passed for seeds 1–50 in each of `UTC`, `America/Los_Angeles`, and `Pacific/Kiritimati` (150 runs). No tests were skipped or deleted, and no commit was made."
+}

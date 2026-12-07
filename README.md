@@ -10,6 +10,8 @@
 
 Each port is a wrapper script, not a fork: it swaps the agent's default system prompt and toolset for Freehand's (a ~200-word prompt, a shell as the only tool, a cost meter after each tool call) and keeps the agent's own loop, login and compaction. On the same six bug-fix tasks, 3 trials each, every port cost less than its agent's default and passed at least as many trials, judged by hidden tests. Wall time was lower in total too, but it is noisy per task.
 
+Freehand itself, run on the same tasks with the same three models, cost less than the port with Claude Opus 5.5 (−21%) and Kimi K3.1 Pro (−37%), and more with gpt-6.2-astra (+94%, through OpenRouter's chat API): see **Native Freehand** under Results.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/ports.dark.svg">
   <img alt="Freehand-style harness vs each agent's default, total over 6 tasks: Claude Code cost −44% time −24%; Codex cost −39% time −10%; OpenCode cost −32% time −24%" src="docs/ports.light.svg">
@@ -126,29 +128,30 @@ Default OpenCode failed git-leak twice: both times it cleared the git variables 
 </picture>
 </details>
 
-<details open><summary><b>Native Freehand</b>: Freehand itself cost 56% less than default Claude Code, and 21% less than claude-freehand</summary>
+<details open><summary><b>Native Freehand</b>: cheapest with Claude Opus 5.5 and Kimi K3.1 Pro, dearer than Codex with gpt-6.2-astra</summary>
 
-Freehand 0.1.3 (`pip install freehand-ai`), Claude Opus 5.5 at effort high, same six tasks and graders, 3 trials each, run 2026-12-07 in Docker (`bench/Dockerfile`) through OpenRouter (`bench/proxy.ts`), one trial at a time. Cost is Freehand's own `cost_usd`, which is OpenRouter's bill, at Anthropic's list price with prompt caching on.
+Freehand 0.1.3 itself (`pip install freehand-ai`) on the same six tasks and hidden graders, 3 trials each per model, with each port's model and effort. Run 2026-12-07 in Docker (`bench/Dockerfile`) through OpenRouter's chat API (`bench/proxy.ts`, Freehand's `--provider openai-chat`), one trial at a time.
 
-| task        | pass: default → port → Freehand | cost: default → port → Freehand | time: default → port → Freehand |
-| ----------- | ------------------------------- | ------------------------------- | ------------------------------- |
-| ci-wait     | 3/3 → 3/3 → 3/3                 | $0.37 → $0.16 → $0.13           | 53 s → 41 s → 41 s              |
-| csv-parse   | 3/3 → 3/3 → 3/3                 | $0.29 → $0.18 → $0.14           | 57 s → 51 s → 47 s              |
-| lru-ttl     | 3/3 → 3/3 → 3/3                 | $0.34 → $0.24 → $0.17           | 64 s → 66 s → 56 s              |
-| git-leak    | 3/3 → 3/3 → 3/3                 | $0.99 → $0.54 → $0.46           | 251 s → 173 s → 162 s           |
-| rate-limit  | 3/3 → 3/3 → 3/3                 | $0.75 → $0.38 → $0.30           | 309 s → 213 s → 240 s           |
-| flaky-suite | 3/3 → 3/3 → 3/3                 | $0.43 → $0.28 → $0.21           | 90 s → 85 s → 65 s              |
-| **total**   | **18/18 → 18/18 → 18/18**       | **$3.17 → $1.78 → $1.40**       | **824 s → 630 s → 611 s**       |
+| harness + model | trials passed: default → port → Freehand | cost: default → port → Freehand | Freehand vs default | Freehand vs port |
+| --- | --- | --- | ---: | ---: |
+| Claude Code + Claude Opus 5.5, effort high | 18/18 → 18/18 → 18/18 | $3.17 → $1.78 → **$1.40** | −56% | −21% |
+| Codex + gpt-6.2-astra, effort high | 18/18 → 18/18 → 18/18 | $1.84 → **$1.13** → $2.19 | +19% | +94% |
+| OpenCode + Kimi K3.1 Pro, default effort | 16/18 → 18/18 → 17/18 | $1.65 → $1.13 → **$0.71** | −57% | −37% |
 
-Default = Claude Code, port = claude-freehand. The port gets 44 of the 56 points of cost saving, about four fifths. Native Freehand used fewer model calls (6.7 vs 7.6 per trial) and less input per call (10K vs 12K tokens). In no trial did the model touch its own `transcript.json`: on tasks this short, the editable context went unused, so the remaining gap comes from the prompt, the tool interface and the runtime reminders the port could not remove.
+- **Claude Opus 5.5:** the port gets 44 of Freehand's 56 points of saving. Freehand used fewer model calls (6.7 vs 7.6 per trial) and less input per call (10K vs 12K tokens).
+- **gpt-6.2-astra:** Freehand's input per call was small (8K, vs 21K for default Codex and 6K for the port), but it wrote about twice as much output per call (681 tokens, vs 360 for default Codex and 335 for the port), and output is where the cost went. In a logged smoke trial, every request after the second carried the earlier calls' encrypted reasoning back, so lost reasoning does not explain it; the cause is not isolated. The paper ran GPT through OpenAI's Responses API, not a chat API, so this is not its configuration.
+- **Kimi K3.1 Pro:** Freehand's one failure is git-leak, the same failure as default OpenCode's two: the release tests still changed the repository under the hook's environment.
+- **Context self-management:** in none of the 54 trials did the model read or edit its own `transcript.json`; the word appears in no trial's event log. On tasks this short (5–16 model calls), the editable context went unused.
+
+Cost: for Opus, Freehand's own `cost_usd`, OpenRouter's bill at Anthropic's list price, with 5-minute cache writes ($5/M; Claude Code's own cost uses 1-hour writes at $8/M). For gpt-6.2-astra, both arms' tokens at OpenAI's list price as for the Codex arms (OpenRouter billed Freehand 7% more, for cache writes at $10/M). For Kimi, OpenRouter's bill, which equals Moonshot's list price used for the OpenCode arms. Wall time is not compared: Freehand ran days later, alone, and with Kimi through a different provider than OpenCode Go. Per task: [`SUMMARY.md`](bench/results/SUMMARY.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/native/cost.dark.svg">
-  <img alt="Mean cost per task, native Freehand vs default Claude Code" src="docs/native/cost.light.svg">
+  <img alt="Mean cost per task, native Freehand vs default Claude Code, Claude Opus 5.5" src="docs/native/cost.light.svg">
 </picture>
 </details>
 
-Means of 3 trials; totals are sums of the per-task means. Per-trial numbers: [`bench/results/SUMMARY.md`](bench/results/SUMMARY.md). Raw: [`results.jsonl`](bench/results/results.jsonl), and per run in [`bench/results/runs`](bench/results/runs) the agent's diff (tracked files; new files are listed in `.status`), the grader output and the usage record. Wall-time charts per agent: [Claude Code](docs/time.light.svg), [Codex](docs/codex/time.light.svg), [OpenCode](docs/opencode/time.light.svg), [native Freehand](docs/native/time.light.svg).
+Means of 3 trials; totals are sums of the per-task means. Per-trial numbers: [`bench/results/SUMMARY.md`](bench/results/SUMMARY.md). Raw: [`results.jsonl`](bench/results/results.jsonl), and per run in [`bench/results/runs`](bench/results/runs) the agent's diff (tracked files; new files are listed in `.status`), the grader output and the usage record. Wall-time charts per agent: [Claude Code](docs/time.light.svg), [Codex](docs/codex/time.light.svg), [OpenCode](docs/opencode/time.light.svg), native Freehand with [Opus](docs/native/time.light.svg), [gpt-6.2-astra](docs/native/codex/time.light.svg), [Kimi](docs/native/opencode/time.light.svg).
 
 ### Where the saving comes from
 
@@ -158,9 +161,11 @@ Means of 3 trials; totals are sums of the per-task means. Per-trial numbers: [`b
 | claude-freehand | 7.6 | 12K | $0.12 | $0.17 |
 | Codex (default) | 9.1 | 21K | $0.18 | $0.13 |
 | codex-freehand | 8.2 | 6K | $0.08 | $0.11 |
-| Freehand (native, Opus 5.5) | 6.7 | 10K | $0.08 | $0.16 |
+| Freehand (native) + Claude Opus 5.5 | 6.7 | 10K | $0.08 | $0.16 |
 | OpenCode (default) | 13.2 | 22K | $0.12 | $0.15 |
 | opencode-freehand | 9.6 | 11K | $0.07 | $0.12 |
+| Freehand (native) + gpt-6.2-astra | 8.7 | 8K | $0.13 | $0.24 |
+| Freehand (native) + Kimi K3.1 Pro | 8.8 | 9K | $0.04 | $0.07 |
 
 Input includes cached tokens; output includes reasoning. Model calls are model requests (for Claude Code counted from its session transcripts; its `num_turns` counts more). The two effects the Freehand paper names show up in every agent, in different proportions:
 
@@ -174,7 +179,7 @@ The paper found the first-party harness winning again with lower-tier models. Op
 - 6 tasks × 3 trials per arm is a small sample, on one model per agent at one effort level. Each port is compared only with its own agent's default; differences between agents mix the harness with the model.
 - All tasks are single-repo TypeScript bug fixes of minutes, not hours. Long tasks, where compaction and missing Read/Edit tools may matter more, are untested.
 - Claude Code and Codex passed every scored trial in both arms, so for them this measures cost and time at equal pass rate, not capability. OpenCode's 16/18 vs 18/18 is two trials on one task, which both arms solved at least once.
-- Arms mostly ran concurrently on one machine, which adds noise to wall time. Native Freehand ran four days later, one trial at a time, in Docker, so its wall time is the least comparable number here.
+- Arms mostly ran concurrently on one machine, which adds noise to wall time. Native Freehand ran days later, one trial at a time, in Docker, through OpenRouter, so its wall time is not compared.
 - Codex and OpenCode cost is computed from tokens at list price; their subscriptions record none. Codex reported no cache-write tokens in any trial.
 - OpenCode's default arm can delegate to subagents, whose tokens its JSON event stream would not show; no default trial delegated (`summarize.ts` refuses such a row).
 - The meters are approximate: OpenCode's footer lags one model turn and skips failed calls; Codex's first footer can read turn 0 before its usage record is written, and a command still running gets no footer until it ends; Claude's prices at Opus 5.5 rates.
@@ -193,7 +198,7 @@ for i in 1 2 3; do ./run.sh lru-ttl xf $i & ./run.sh lru-ttl xb $i & wait; done 
 bun sanitize.ts && bun summarize.ts                                                          # tables + charts
 ```
 
-Arms: `cb`/`cf` Claude Code default/port, `xb`/`xf` Codex, `ob`/`of` OpenCode. `run.sh` copies the task into a fresh temp git repo, runs the arm, grades it, and appends one line to `results/results.jsonl`; [`usage.py`](bench/usage.py) turns each agent's output into the same usage record. `summarize.ts` regenerates `SUMMARY.md` and every chart from that file, and reports only tasks that have both arms of an agent. The `fh` arm runs Freehand itself in Docker (`bench/Dockerfile`, build it as `freehand-bench`) through an OpenRouter proxy (`bench/proxy.ts`: `OR_KEY=<key> CAP_USD=10 LOG=results/fh-calls.jsonl RUNFILE=results/current-run bun proxy.ts`); run its trials one at a time, since the proxy tags calls by the current run. Its per-call log is [`fh-calls.jsonl`](bench/results/fh-calls.jsonl).
+Arms: `cb`/`cf` Claude Code default/port, `xb`/`xf` Codex, `ob`/`of` OpenCode, `fh`/`fx`/`fo` native Freehand. `run.sh` copies the task into a fresh temp git repo, runs the arm, grades it, and appends one line to `results/results.jsonl`; [`usage.py`](bench/usage.py) turns each agent's output into the same usage record. `summarize.ts` regenerates `SUMMARY.md` and every chart from that file, and reports only tasks that have both arms of an agent. Arms `fh`, `fx` and `fo` run Freehand itself with Claude Opus 5.5, gpt-6.2-astra and Kimi K3.1 Pro, in Docker (`bench/Dockerfile`, build it as `freehand-bench`) through an OpenRouter proxy (`bench/proxy.ts`: `OR_KEY=<key> CAP_USD=10 LOG=results/fh-calls.jsonl RUNFILE=results/current-run bun proxy.ts`); run its trials one at a time, since the proxy tags calls by the current run. Its per-call log is [`fh-calls.jsonl`](bench/results/fh-calls.jsonl).
 
 ## License
 

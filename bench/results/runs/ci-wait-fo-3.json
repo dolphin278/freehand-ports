@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "moonshotai/kimi-k3.1-pro",
+  "usage": {
+    "model_calls": 7,
+    "tool_calls": 10,
+    "input_tokens": 35813,
+    "cached_tokens": 24576,
+    "cache_write_tokens": 0,
+    "output_tokens": 5608,
+    "cost_usd": 0.083469
+  },
+  "transcript_mentions": 0,
+  "result": "Implemented the release-gate outage handling in `src/wait-checks.ts`:\n\n- Exported `UNAVAILABLE`.\n- `latestRun` returns `UNAVAILABLE` for 5xx responses and connection failures.\n- 4xx responses still throw immediately.\n- `verdict` treats `UNAVAILABLE` as waiting, and `waitChecks` supports the sentinel.\n\nUpdated `src/wait-checks.test.ts` to cover 500 responses, 400 errors, connection failures, and waiting verdicts.\n\n`bun test` passes: **3 tests, 15 assertions**. No commit created."
+}

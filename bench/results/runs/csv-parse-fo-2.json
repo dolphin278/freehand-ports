@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "moonshotai/kimi-k3.1-pro",
+  "usage": {
+    "model_calls": 4,
+    "tool_calls": 5,
+    "input_tokens": 18408,
+    "cached_tokens": 13568,
+    "cache_write_tokens": 0,
+    "output_tokens": 4144,
+    "cost_usd": 0.053833
+  },
+  "transcript_mentions": 0,
+  "result": "Implemented the CSV parser fix in `src/csv.ts` and expanded coverage in `src/csv.test.ts`.\n\nKey behaviors now supported:\n- Quoted delimiters, LF/CRLF, and escaped quotes.\n- Correct CRLF and trailing-newline handling.\n- Empty input and blank-record semantics.\n- Unterminated-quote errors.\n- BOM removal and custom single-character delimiters.\n- Header-mode validation, row numbering, and duplicate headers.\n\nValidation: `bun test` passes with **17 tests, 0 failures**. No commit was created."
+}

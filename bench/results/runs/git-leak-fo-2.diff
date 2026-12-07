@@ -1,0 +1,111 @@
+diff --git a/bunfig.toml b/bunfig.toml
+new file mode 100644
+index 0000000..8755352
+--- /dev/null
++++ b/bunfig.toml
+@@ -0,0 +1,2 @@
++[test]
++preload = ["./test/setup.ts"]
+diff --git a/src/git-environment.test.ts b/src/git-environment.test.ts
+new file mode 100644
+index 0000000..1c636c3
+--- /dev/null
++++ b/src/git-environment.test.ts
+@@ -0,0 +1,61 @@
++import { expect, test } from "bun:test";
++import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++
++const projectRoot = join(import.meta.dir, "..");
++const cleanEnv = { ...process.env };
++for (const name of ["GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE"]) {
++  delete cleanEnv[name];
++}
++
++function git(dir: string, ...args: string[]): string {
++  const result = Bun.spawnSync({
++    cmd: ["git", ...args],
++    cwd: dir,
++    env: cleanEnv,
++    stdout: "pipe",
++    stderr: "pipe",
++  });
++  if (result.exitCode !== 0) throw new Error(result.stderr.toString().trim());
++  return result.stdout.toString().trim();
++}
++
++test("the release tests cannot modify a repository named by hook Git variables", () => {
++  const dir = mkdtempSync(join(tmpdir(), "hook-environment-"));
++  try {
++    git(dir, "init", "-q", "-b", "main");
++    git(dir, "config", "user.name", "repository owner");
++    git(dir, "config", "user.email", "owner@example.com");
++    writeFileSync(join(dir, "tracked.txt"), "original\n");
++    git(dir, "add", "-A");
++    git(dir, "commit", "-qm", "original commit");
++    const originalHead = git(dir, "rev-parse", "HEAD");
++
++    const result = Bun.spawnSync({
++      cmd: [process.execPath, "test", "src/release.test.ts"],
++      cwd: projectRoot,
++      env: {
++        ...cleanEnv,
++        GIT_DIR: join(dir, ".git"),
++        GIT_INDEX_FILE: join(dir, ".git", "index"),
++        GIT_WORK_TREE: dir,
++      },
++      stdout: "pipe",
++      stderr: "pipe",
++    });
++
++    if (result.exitCode !== 0) {
++      console.error(result.stdout.toString(), result.stderr.toString());
++    }
++    expect(result.exitCode).toBe(0);
++    expect(git(dir, "rev-parse", "HEAD")).toBe(originalHead);
++    expect(git(dir, "branch", "--format=%(refname:short)")).toBe("main");
++    expect(git(dir, "tag", "--list")).toBe("");
++    expect(git(dir, "status", "--porcelain")).toBe("");
++    expect(git(dir, "config", "user.name")).toBe("repository owner");
++    expect(git(dir, "config", "user.email")).toBe("owner@example.com");
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++});
+diff --git a/src/git.ts b/src/git.ts
+index 9f09eaa..862c6cd 100644
+--- a/src/git.ts
++++ b/src/git.ts
+@@ -1,6 +1,6 @@
+ /** Run git in `dir` and return trimmed stdout; throws with stderr on a non-zero exit. */
+ export function git(dir: string, ...args: string[]): string {
+-  const r = Bun.spawnSync({ cmd: ["git", ...args], cwd: dir, stdout: "pipe", stderr: "pipe" });
++  const r = Bun.spawnSync({ cmd: ["git", ...args], cwd: dir, env: process.env, stdout: "pipe", stderr: "pipe" });
+   if (r.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr.toString().trim()}`);
+   return r.stdout.toString().trim();
+ }
+diff --git a/src/queue/merge.ts b/src/queue/merge.ts
+index 4d934e7..0a1e934 100644
+--- a/src/queue/merge.ts
++++ b/src/queue/merge.ts
+@@ -4,7 +4,7 @@ export async function runBounded(
+   cwd: string,
+   ms = 60_000,
+ ): Promise<{ code: number; out: string; err: string }> {
+-  const p = Bun.spawn({ cmd, cwd, stdout: "pipe", stderr: "pipe" });
++  const p = Bun.spawn({ cmd, cwd, env: process.env, stdout: "pipe", stderr: "pipe" });
+   const timer = setTimeout(() => p.kill(), ms);
+   const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+   clearTimeout(timer);
+diff --git a/test/setup.ts b/test/setup.ts
+new file mode 100644
+index 0000000..1416e16
+--- /dev/null
++++ b/test/setup.ts
+@@ -0,0 +1,5 @@
++// Git hooks export repository-specific paths for Git's own subprocesses.
++// Tests create independent repositories, so never let them inherit those paths.
++for (const name of ["GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE"]) {
++  delete process.env[name];
++}

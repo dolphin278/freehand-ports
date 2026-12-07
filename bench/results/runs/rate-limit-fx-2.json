@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "openai/gpt-6.2-astra",
+  "usage": {
+    "model_calls": 8,
+    "tool_calls": 7,
+    "input_tokens": 55519,
+    "cached_tokens": 42561,
+    "cache_write_tokens": 12934,
+    "output_tokens": 7121,
+    "cost_usd": 0.431396
+  },
+  "transcript_mentions": 0,
+  "result": "Fixed `src/token-bucket.ts` so only the front request waits for a refill and spends tokens. `tryAcquire` cannot bypass queued requests. Aborted waiters reject with the signal’s reason, spend no tokens, and do not delay the next request. Oversized requests reject immediately with a `RangeError`.\n\nAdded regression tests in `src/token-bucket.test.ts`. The 50-call reproduction now grants 10 immediately and one every 100 ms afterward, with the final grant at 4 seconds on the injected clock.\n\n`bun test`: 9 passed, 0 failed. No commit was made."
+}

@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "openai/gpt-6.2-astra",
+  "usage": {
+    "model_calls": 15,
+    "tool_calls": 14,
+    "input_tokens": 124996,
+    "cached_tokens": 106555,
+    "cache_write_tokens": 17527,
+    "output_tokens": 9464,
+    "cost_usd": 0.603765
+  },
+  "transcript_mentions": 0,
+  "result": "Fixed the Git environment leak. The pre-commit hook now uses the hook’s index to select staged tests, then clears Git’s repository-local variables before launching Bun. Direct `bun test` runs also clear those variables during test setup, and the Bun subprocess helpers pass the cleaned environment to Git.\n\nAdded `test/git-hook.test.ts`, which runs all three Git fixture test files with the hook variables pointing at a temporary directory and verifies that directory stays untouched. Confirmed the regression test fails when test isolation is disabled.\n\nAll six tests passed normally and under a simulated hook environment in a disposable linked worktree. The staged hook run also passed without changing HEAD, refs, config, or either index. Nothing was committed."
+}

@@ -1,0 +1,130 @@
+diff --git a/src/due-date.ts b/src/due-date.ts
+index 8ab3358..56ca15d 100644
+--- a/src/due-date.ts
++++ b/src/due-date.ts
+@@ -5,13 +5,13 @@ import { loadSettings } from "./settings.ts";
+ const pad = (n: number): string => String(n).padStart(2, "0");
+ 
+ function calendarDate(date: Date): string {
+-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
++  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+ }
+ 
+ /** The date an invoice issued at `issuedAt` falls due, `termsDays` days after the issue date (default: the configured net days). */
+ export function dueDate(issuedAt: number, termsDays: number = loadSettings().netDays): string {
+   const due = new Date(issuedAt);
+-  due.setDate(due.getDate() + termsDays);
++  due.setUTCDate(due.getUTCDate() + termsDays);
+   return calendarDate(due);
+ }
+ 
+diff --git a/src/numbering.ts b/src/numbering.ts
+index de98eca..0b87c74 100644
+--- a/src/numbering.ts
++++ b/src/numbering.ts
+@@ -2,11 +2,3 @@
+ export function formatInvoiceNumber(sequence: number): string {
+   return `INV-${String(sequence).padStart(4, "0")}`;
+ }
+-
+-let sequence = 0;
+-
+-/** The next invoice number: INV-0001, then INV-0002, and so on. */
+-export function nextInvoiceNumber(): string {
+-  sequence += 1;
+-  return formatInvoiceNumber(sequence);
+-}
+diff --git a/src/repository.test.ts b/src/repository.test.ts
+index b1ead39..e9e9bf6 100644
+--- a/src/repository.test.ts
++++ b/src/repository.test.ts
+@@ -11,6 +11,16 @@ test("numbers a repository's invoices from INV-0001", () => {
+   expect(add(repo, "Acme", 30).number).toBe("INV-0002");
+ });
+ 
++test("numbers invoices independently in each repository", () => {
++  const first = createRepository();
++  const second = createRepository();
++
++  expect(add(first, "Acme", 30).number).toBe("INV-0001");
++  expect(add(second, "Globex", 30).number).toBe("INV-0001");
++  expect(add(first, "Acme", 30).number).toBe("INV-0002");
++  expect(add(second, "Globex", 30).number).toBe("INV-0002");
++});
++
+ test("computes the due date from the stated terms", () => {
+   expect(add(createRepository(), "Acme", 14).dueDate).toBe("2025-01-29");
+ });
+diff --git a/src/repository.ts b/src/repository.ts
+index 475056d..93a9cd2 100644
+--- a/src/repository.ts
++++ b/src/repository.ts
+@@ -1,5 +1,5 @@
+ import { dueDate, isOverdue } from "./due-date.ts";
+-import { nextInvoiceNumber } from "./numbering.ts";
++import { formatInvoiceNumber } from "./numbering.ts";
+ 
+ export interface InvoiceInput {
+   customer: string;
+@@ -32,10 +32,11 @@ export interface Repository {
+ 
+ export function createRepository(): Repository {
+   const invoices = new Map<string, Invoice>();
++  let sequence = 0;
+   return {
+     add(input) {
+       const invoice: Invoice = {
+-        number: nextInvoiceNumber(),
++        number: formatInvoiceNumber(++sequence),
+         customer: input.customer,
+         amountCents: input.amountCents,
+         issuedAt: input.issuedAt,
+diff --git a/src/settings.test.ts b/src/settings.test.ts
+index 31eddb2..31a74a1 100644
+--- a/src/settings.test.ts
++++ b/src/settings.test.ts
+@@ -16,6 +16,18 @@ test("a variable that is not set keeps its default", () => {
+   expect(loadSettings({ INVOICE_CURRENCY: "GBP" }).netDays).toBe(30);
+ });
+ 
++test("each call returns independent settings without changing the defaults", () => {
++  const first = loadSettings({ INVOICE_CURRENCY: "EUR", INVOICE_NET_DAYS: "14" });
++  first.currency = "GBP";
++  first.netDays = 7;
++
++  expect(loadSettings({})).toEqual({ currency: "USD", netDays: 30 });
++  expect(loadSettings({ INVOICE_CURRENCY: "EUR", INVOICE_NET_DAYS: "14" })).toEqual({
++    currency: "EUR",
++    netDays: 14,
++  });
++});
++
+ test("reads currency and net days from the environment", () => {
+   expect(loadSettings({ INVOICE_CURRENCY: "EUR", INVOICE_NET_DAYS: "14" })).toEqual({ currency: "EUR", netDays: 14 });
+ });
+diff --git a/src/settings.ts b/src/settings.ts
+index beb9800..78e8fff 100644
+--- a/src/settings.ts
++++ b/src/settings.ts
+@@ -23,17 +23,17 @@ function isCurrency(value: string): value is Currency {
+  * An unset variable keeps the default; an invalid one throws.
+  */
+ export function loadSettings(env: Env = process.env): Settings {
+-  const overrides: Partial<Settings> = {};
++  const settings: Settings = { ...defaults };
+   const currency = env.INVOICE_CURRENCY;
+   if (currency !== undefined) {
+     if (!isCurrency(currency)) throw new RangeError(`unknown currency: ${currency}`);
+-    overrides.currency = currency;
++    settings.currency = currency;
+   }
+   const netDays = env.INVOICE_NET_DAYS;
+   if (netDays !== undefined) {
+     const parsed = Number(netDays);
+     if (!Number.isInteger(parsed) || parsed <= 0) throw new RangeError(`invalid net days: ${netDays}`);
+-    overrides.netDays = parsed;
++    settings.netDays = parsed;
+   }
+-  return Object.assign(defaults, overrides);
++  return settings;
+ }

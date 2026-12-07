@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "openai/gpt-6.2-astra",
+  "usage": {
+    "model_calls": 7,
+    "tool_calls": 6,
+    "input_tokens": 36354,
+    "cached_tokens": 26846,
+    "cache_write_tokens": 9487,
+    "output_tokens": 5514,
+    "cost_usd": 0.326336
+  },
+  "transcript_mentions": 0,
+  "result": "Fixed `src/ttl-lru.ts` so every public operation sweeps expired entries first. `size` now counts only live entries, `get()` returns `undefined` at the expiry boundary, and `set()` checks capacity only after the sweep. Replacing a live entry reports its old value, restarts its TTL, and makes it the most recently used key.\n\nAdded regression tests in `src/ttl-lru.test.ts` for expiry, recency, and eviction callback order and values. All 14 tests pass with `bun test`. The public API is unchanged, and no commit was made."
+}

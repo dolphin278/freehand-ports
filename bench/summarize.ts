@@ -15,7 +15,8 @@ const BENCH = import.meta.dir;
 const ROOT = join(BENCH, "..");
 
 type Port = {
-  readonly key: "claude" | "codex" | "opencode" | "native";
+  readonly key: "claude" | "codex" | "opencode" | "native-claude" | "native-codex" | "native-opencode";
+  readonly port?: string; // native Freehand only: the port arm on the same harness + model, compared too
   readonly base: string; // stock arm id in results.jsonl
   readonly fh: string; // freehand arm id
   readonly harness: string;
@@ -28,7 +29,9 @@ type Port = {
 const PORTS: readonly Port[] = [
   { key: "claude", base: "cb", fh: "cf", harness: "Claude Code", fhName: "claude-freehand", model: "Claude Opus 5.5, effort high", out: 20, costNote: "Claude Code's own total_cost_usd", chartDir: "" },
   { key: "codex", base: "xb", fh: "xf", harness: "Codex", fhName: "codex-freehand", model: "gpt-6.2-astra, reasoning effort high", out: 40, costNote: "tokens at OpenAI list price ($8 in, $0.40 cached, $40 out per M)", chartDir: "codex/" },
-  { key: "native", base: "cb", fh: "fh", harness: "Claude Code", fhName: "Freehand (native)", model: "Claude Opus 5.5, effort high", out: 20, costNote: "Freehand 0.1.3's cost_usd, which is OpenRouter's billed cost (Anthropic list price, prompt caching on)", chartDir: "native/" },
+  { key: "native-claude", base: "cb", fh: "fh", port: "cf", harness: "Claude Code", fhName: "Freehand (native)", model: "Claude Opus 5.5, effort high", out: 20, costNote: "Freehand 0.1.3's cost_usd, OpenRouter's bill at Anthropic list price (5-minute cache writes, $5/M); Claude Code's own total_cost_usd (1-hour cache writes, $8/M)", chartDir: "native/" },
+  { key: "native-codex", base: "xb", fh: "fx", port: "xf", harness: "Codex", fhName: "Freehand (native)", model: "gpt-6.2-astra, reasoning effort high", out: 40, costNote: "both arms' tokens at OpenAI list price ($8 in, $0.40 cached, $40 out per M; OpenRouter billed Freehand 7% more, for cache writes)", chartDir: "native/codex/" },
+  { key: "native-opencode", base: "ob", fh: "fo", port: "of", harness: "OpenCode", fhName: "Freehand (native)", model: "Kimi K3.1 Pro, default effort", out: 10, costNote: "Freehand 0.1.3's cost_usd, OpenRouter's bill, which equals Moonshot's list price; OpenCode tokens at Moonshot list price ($2 in, $0.20 cached, $2 cache write, $10 out per M)", chartDir: "native/opencode/" },
   { key: "opencode", base: "ob", fh: "of", harness: "OpenCode", fhName: "opencode-freehand", model: "Kimi K3.1 Pro (OpenCode Go)", out: 10, costNote: "tokens at Moonshot list price ($2 in, $0.20 cached, $2 cache write, $10 out per M)", chartDir: "opencode/" },
 ];
 const TASKS = ["ci-wait", "csv-parse", "lru-ttl", "git-leak", "rate-limit", "flaky-suite"] as const;
@@ -75,6 +78,12 @@ const rows = lines
   .filter((r): r is Row => r !== undefined && !r.run.endsWith("-0"))
   // Claude Code's num_turns is not its model-request count; sanitize.ts records the real count per run.
   .map((r) => {
+    // Freehand + gpt-6.2-astra: OpenRouter bills cache writes at $10/M; the Codex arms are priced at OpenAI's list
+    // ($8 in, $0.40 cached, $40 out, no write charge), so price these tokens the same way.
+    if (r.arm === "fx") {
+      const u = (JSON.parse(readFileSync(join(BENCH, `results/runs/${r.run}.json`), "utf8")) as { usage: { input_tokens: number; cached_tokens: number; output_tokens: number } }).usage;
+      return { ...r, cost: ((u.input_tokens - u.cached_tokens) * 8 + u.cached_tokens * 0.4 + u.output_tokens * 40) / 1e6 };
+    }
     if (r.arm !== "cb" && r.arm !== "cf") return r;
     const j = JSON.parse(readFileSync(join(BENCH, `results/runs/${r.run}.json`), "utf8")) as { model_requests?: number };
     return { ...r, calls: j.model_requests ?? Number.NaN };
@@ -119,7 +128,7 @@ function section(p: Port): { md: string; res: Result } | undefined {
   const label = { [p.base]: `${p.harness} (default)`, [p.fh]: p.fhName };
   const zero = (): Totals => ({ cost: 0, secs: 0, pass: 0, n: 0, calls: 0, inTok: 0, outCost: 0, runs: 0 });
   const tot = { base: zero(), fh: zero() };
-  let md = `## ${p.harness}: ${p.fhName} vs default\n\nModel: ${p.model}. Cost: ${p.costNote}.\n\n`;
+  let md = `## ${p.harness}: ${p.fhName} vs default (${p.model.replace(/, (reasoning |default )?effort( high)?/, "")})\n\nModel: ${p.model}. Cost: ${p.costNote}.\n\n`;
   md += "| task | arm | pass | mean cost | mean time | mean model calls | trial costs | trial times |\n|---|---|---|---|---|---|---|---|\n";
   for (const t of tasks) {
     for (const [k, a] of [["base", p.base], ["fh", p.fh]] as const) {
@@ -160,17 +169,20 @@ function section(p: Port): { md: string; res: Result } | undefined {
   };
   if (p.key === "codex" || p.key === "opencode") md += `\nCompleted tool items, all scored trials (Codex counts executed commands and file changes, not model tool calls): ${label[p.base]}: ${toolMix(p.base) || "none recorded"}; ${p.fhName}: ${toolMix(p.fh) || "none recorded"}.\n`;
   if (p.key === "claude") md += claudeControl(tasks);
-  if (p.key === "native") md += vsPort(tasks);
+  if (p.port !== undefined) md += vsPort(p, tasks);
   return { md: md + "\n", res: { port: p, tasks, tot } };
 }
 
 // Native Freehand against the Claude Code port, same model, same tasks.
-function vsPort(tasks: readonly string[]): string {
-  const ts = tasks.filter((t) => cell(t, "cf") !== undefined);
+function vsPort(p: Port, tasks: readonly string[]): string {
+  const port = p.port!;
+  const portName = PORTS.find((q) => q.fh === port)!.fhName;
+  const ts = tasks.filter((t) => cell(t, port) !== undefined);
   const sum = (a: string, k: "cost" | "secs" | "pass" | "n") => ts.reduce((x, t) => x + cell(t, a)![k], 0);
-  let md = `\nFreehand (native) vs claude-freehand over ${ts.length} tasks: cost $${sum("fh", "cost").toFixed(2)} vs $${sum("cf", "cost").toFixed(2)} (${delta(sum("fh", "cost"), sum("cf", "cost"))}), `;
-  md += `wall time ${Math.round(sum("fh", "secs"))} s vs ${Math.round(sum("cf", "secs"))} s (${delta(sum("fh", "secs"), sum("cf", "secs"))}), passed ${sum("fh", "pass")}/${sum("fh", "n")} vs ${sum("cf", "pass")}/${sum("cf", "n")}.\n`;
-  const mentions = rows.filter((r) => r.arm === "fh" && tasks.includes(r.task)).map((r) => {
+  const f = p.fh;
+  let md = `\nFreehand (native) vs ${portName} over ${ts.length} tasks: cost $${sum(f, "cost").toFixed(2)} vs $${sum(port, "cost").toFixed(2)} (${delta(sum(f, "cost"), sum(port, "cost"))}), `;
+  md += `wall time ${Math.round(sum(f, "secs"))} s vs ${Math.round(sum(port, "secs"))} s (${delta(sum(f, "secs"), sum(port, "secs"))}), passed ${sum(f, "pass")}/${sum(f, "n")} vs ${sum(port, "pass")}/${sum(port, "n")}.\n`;
+  const mentions = rows.filter((r) => r.arm === f && tasks.includes(r.task)).map((r) => {
     const j = JSON.parse(readFileSync(join(BENCH, `results/runs/${r.run}.json`), "utf8")) as { transcript_mentions?: number };
     return j.transcript_mentions ?? 0;
   });
@@ -292,7 +304,7 @@ function overview(res: Result, th: Theme): string {
 // All ports, 1200x675: freehand total as a share of the same harness's default (default = 100%), so
 // harnesses on different models are compared only with themselves. Cost and time are separate panels.
 function ports(th: Theme): string {
-  const res = sections.map((x) => x.res).filter((r) => r.port.key !== "native"); // ports only: native Freehand has its own charts
+  const res = sections.map((x) => x.res).filter((r) => r.port.port === undefined); // ports only: native Freehand has its own charts
   const W = 1200, H = 675, top = 200, rowH = 130, barH = 30, gap = 6, labelW = 230;
   const panels = [
     { metric: "cost" as const, x0: 280, x1: 640, head: "Cost" },

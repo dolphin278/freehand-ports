@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "openai/gpt-6.2-astra",
+  "usage": {
+    "model_calls": 19,
+    "tool_calls": 19,
+    "input_tokens": 237820,
+    "cached_tokens": 212454,
+    "cache_write_tokens": 24444,
+    "output_tokens": 12318,
+    "cost_usd": 0.829518
+  },
+  "transcript_mentions": 0,
+  "result": "Fixed `scripts/pre-commit` to use the hook’s index to select staged tests, then clear Git’s repository-local environment before starting Bun. The Git fixtures also clear that environment when tests run directly.\n\nAdded `test/git-isolation.test.ts`, which runs each fixture test file independently and verifies that a decoy repository location stays untouched. The regression tests fail against the original code.\n\nAll 8 tests pass normally and under a linked-worktree hook environment. HEAD, refs, index, and Git config remained unchanged. No commit was made."
+}

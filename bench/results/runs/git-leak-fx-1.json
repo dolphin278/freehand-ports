@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "openai/gpt-6.2-astra",
+  "usage": {
+    "model_calls": 15,
+    "tool_calls": 15,
+    "input_tokens": 183547,
+    "cached_tokens": 156786,
+    "cache_write_tokens": 25853,
+    "output_tokens": 14344,
+    "cost_usd": 0.902269
+  },
+  "transcript_mentions": 0,
+  "result": "Fixed the hook so it uses Git’s index to select staged tests, then clears repository-local Git variables before starting Bun. The git fixtures also clear those variables, so running `bun test` directly under a hook environment is safe.\n\nAdded `test/hook-env.test.ts`, which runs all three fixture suites with disposable hook paths and checks that nothing was written there. It fails against the original code.\n\nAll six tests passed normally and under a linked-worktree hook environment. Running `scripts/pre-commit` with an alternate index left HEAD, refs, config, and both indexes unchanged. No changes were committed."
+}

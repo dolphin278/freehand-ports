@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "moonshotai/kimi-k3.1-pro",
+  "usage": {
+    "model_calls": 10,
+    "tool_calls": 9,
+    "input_tokens": 65989,
+    "cached_tokens": 49856,
+    "cache_write_tokens": 0,
+    "output_tokens": 7266,
+    "cost_usd": 0.114897
+  },
+  "transcript_mentions": 0,
+  "result": "Implemented the TTL/LRU contract fixes in `src/ttl-lru.ts`:\n\n- `size` and `get` now sweep expired entries first.\n- `set` sweeps before replacement or capacity eviction.\n- Expired entries receive `\"expired\"` rather than `\"replaced\"` or `\"capacity\"`.\n- Replacement callbacks observe the old value.\n- Replaced entries become most recently used.\n- Removed the incorrect post-`set` sweep.\n\nAdded six regression tests covering these behaviors, callback ordering/state, and deletion events. Verified the new tests fail against the original implementation.\n\n**Validation:** `bun test` — 11 tests passed, 0 failed.  \nNo commit was created."
+}

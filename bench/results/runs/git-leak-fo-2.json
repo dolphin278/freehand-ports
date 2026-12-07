@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "moonshotai/kimi-k3.1-pro",
+  "usage": {
+    "model_calls": 15,
+    "tool_calls": 22,
+    "input_tokens": 210172,
+    "cached_tokens": 186624,
+    "cache_write_tokens": 0,
+    "output_tokens": 14446,
+    "cost_usd": 0.228882
+  },
+  "transcript_mentions": 0,
+  "result": "Implemented the fix without committing.\n\n### Changes\n- Added `bunfig.toml` and `test/setup.ts` to remove `GIT_DIR`, `GIT_INDEX_FILE`, and `GIT_WORK_TREE` before tests load.\n- Updated Bun spawn helpers in `src/git.ts` and `src/queue/merge.ts` to explicitly use the cleaned `process.env`.\n- Added `src/git-environment.test.ts`, which runs the release tests against a disposable repository under hook-like variables and verifies HEAD, branches, tags, config, index, and worktree remain unchanged.\n\n### Verification\n- Normal suite: **6 tests passed**.\n- Full suite under simulated hook environment: **6 tests passed**, repository unchanged.\n- Actual `scripts/pre-commit` path passed.\n- Removing the preload makes the regression test fail as intended.\n- `git diff --check` passed.\n\n`bun test --check` still reports the repository’s pre-existing missing Bun/Node type declarations; no unrelated dependencies were added."
+}

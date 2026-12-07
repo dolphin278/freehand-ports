@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "moonshotai/kimi-k3.1-pro",
+  "usage": {
+    "model_calls": 15,
+    "tool_calls": 15,
+    "input_tokens": 199292,
+    "cached_tokens": 175616,
+    "cache_write_tokens": 0,
+    "output_tokens": 14354,
+    "cost_usd": 0.226016
+  },
+  "transcript_mentions": 0,
+  "result": "Implemented the throttle fix in `src/token-bucket.ts`:\n\n- Strict FIFO queue with head-only scheduling.\n- Correct token refill pacing for concurrent requests.\n- Abort handling without token consumption or stale-sleep delays.\n- Immediate asynchronous `RangeError` rejection for oversized requests.\n- `tryAcquire` cannot bypass queued callers.\n- Added protection against invalid token amounts.\n\nAdded regression coverage in `src/token-bucket.test.ts` for concurrency, rate bounds, fairness, cancellation, oversized requests, and queue ordering.\n\n`bun test` passes: **11 tests, 0 failures**. No commit was created."
+}

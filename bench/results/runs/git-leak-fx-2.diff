@@ -1,0 +1,90 @@
+diff --git a/bunfig.toml b/bunfig.toml
+new file mode 100644
+index 0000000..8755352
+--- /dev/null
++++ b/bunfig.toml
+@@ -0,0 +1,2 @@
++[test]
++preload = ["./test/setup.ts"]
+diff --git a/scripts/pre-commit b/scripts/pre-commit
+index d8e9540..ab6ac38 100755
+--- a/scripts/pre-commit
++++ b/scripts/pre-commit
+@@ -4,4 +4,7 @@
+ set -eu
+ mapfile -t tests < <(git diff --cached --name-only --diff-filter=ACM | grep -E '\.test\.ts$' || true)
+ [ ${#tests[@]} -eq 0 ] && exit 0
++# The diff needs the hook's index; the test runner and its children do not.
++local_vars=$(git rev-parse --local-env-vars)
++unset $local_vars
+ bun test "${tests[@]}"
+diff --git a/src/git.ts b/src/git.ts
+index 9f09eaa..6190e38 100644
+--- a/src/git.ts
++++ b/src/git.ts
+@@ -1,6 +1,7 @@
+ /** Run git in `dir` and return trimmed stdout; throws with stderr on a non-zero exit. */
+ export function git(dir: string, ...args: string[]): string {
+-  const r = Bun.spawnSync({ cmd: ["git", ...args], cwd: dir, stdout: "pipe", stderr: "pipe" });
++  // Use the current environment rather than Bun's inherited startup environment.
++  const r = Bun.spawnSync({ cmd: ["git", ...args], cwd: dir, env: process.env, stdout: "pipe", stderr: "pipe" });
+   if (r.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr.toString().trim()}`);
+   return r.stdout.toString().trim();
+ }
+diff --git a/src/queue/merge.ts b/src/queue/merge.ts
+index 4d934e7..15ce728 100644
+--- a/src/queue/merge.ts
++++ b/src/queue/merge.ts
+@@ -4,7 +4,8 @@ export async function runBounded(
+   cwd: string,
+   ms = 60_000,
+ ): Promise<{ code: number; out: string; err: string }> {
+-  const p = Bun.spawn({ cmd, cwd, stdout: "pipe", stderr: "pipe" });
++  // Use the current environment rather than Bun's inherited startup environment.
++  const p = Bun.spawn({ cmd, cwd, env: process.env, stdout: "pipe", stderr: "pipe" });
+   const timer = setTimeout(() => p.kill(), ms);
+   const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+   clearTimeout(timer);
+diff --git a/test/git-hook.test.ts b/test/git-hook.test.ts
+new file mode 100644
+index 0000000..35676db
+--- /dev/null
++++ b/test/git-hook.test.ts
+@@ -0,0 +1,26 @@
++import { expect, test } from "bun:test";
++import { execFileSync } from "node:child_process";
++import { mkdtempSync, readdirSync, rmSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++
++test("git fixtures ignore the invoking hook's repository and index", () => {
++  // Any misdirected git init/add lands here, not in the developer's checkout.
++  const hook = mkdtempSync(join(tmpdir(), "hook-"));
++  try {
++    const fixtures = ["./src/release.test.ts", "./src/changelog.test.ts", "./src/queue/merge.test.ts"];
++    execFileSync(process.execPath, ["test", ...fixtures], {
++      cwd: join(import.meta.dir, ".."),
++      env: {
++        ...process.env,
++        GIT_DIR: join(hook, ".git"),
++        GIT_WORK_TREE: hook,
++        GIT_INDEX_FILE: join(hook, "index"),
++      },
++      stdio: "pipe",
++    });
++    expect(readdirSync(hook)).toEqual([]);
++  } finally {
++    rmSync(hook, { recursive: true, force: true });
++  }
++});
+diff --git a/test/setup.ts b/test/setup.ts
+new file mode 100644
+index 0000000..adf94e7
+--- /dev/null
++++ b/test/setup.ts
+@@ -0,0 +1,5 @@
++import { execFileSync } from "node:child_process";
++
++// Hooks export repository-local settings that override a fixture's cwd.
++const localVars = execFileSync("git", ["rev-parse", "--local-env-vars"], { encoding: "utf8" });
++for (const name of localVars.trim().split(/\s+/)) delete process.env[name];

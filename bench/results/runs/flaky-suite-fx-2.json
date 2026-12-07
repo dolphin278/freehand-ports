@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "openai/gpt-6.2-astra",
+  "usage": {
+    "model_calls": 11,
+    "tool_calls": 12,
+    "input_tokens": 121068,
+    "cached_tokens": 102599,
+    "cache_write_tokens": 18436,
+    "output_tokens": 4659,
+    "cost_usd": 0.412023
+  },
+  "transcript_mentions": 0,
+  "result": "Fixed three causes of CI flakiness in the library:\n\n- `loadSettings` mutated and returned a shared defaults object, so one call could change the next. Each call now returns fresh, caller-owned settings.\n- Invoice numbers came from a module-wide counter. Each repository now numbers its own invoices starting at `INV-0001`. Same-day invoices sort by numeric sequence, including beyond `INV-9999`.\n- `dueDate` and `isOverdue` used the runner’s local calendar. Both now use UTC for date arithmetic and comparison.\n\nAdded regression coverage for settings isolation, interleaved repositories, and a daylight-saving boundary. **All 33 tests pass** with `bun test` and with randomized seeds 1–100 in each of `UTC`, `America/Los_Angeles`, and `Pacific/Kiritimati`. No tests were skipped or deleted, and no commit was made."
+}

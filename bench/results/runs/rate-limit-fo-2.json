@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "moonshotai/kimi-k3.1-pro",
+  "usage": {
+    "model_calls": 9,
+    "tool_calls": 8,
+    "input_tokens": 91337,
+    "cached_tokens": 79360,
+    "cache_write_tokens": 0,
+    "output_tokens": 10721,
+    "cost_usd": 0.147036
+  },
+  "transcript_mentions": 0,
+  "result": "Implemented the outbound throttle fix in `src/token-bucket.ts`:\n\n- Added strict FIFO scheduling for all `acquire()` calls.\n- Enforced capacity/refill rate limits across concurrent requests.\n- Added abort handling without token consumption or queue blocking.\n- Made stale, uncancellable sleeps harmless after cancellation.\n- Added asynchronous `RangeError` rejection for oversized requests.\n- Prevented `tryAcquire()` from bypassing queued callers.\n\nAdded regression tests in `src/token-bucket.test.ts` for concurrency, timing, fairness, cancellation, oversized requests, and queue-aware `tryAcquire()`.\n\n`bun test` passes: **10 tests, 0 failures**. No commit created."
+}

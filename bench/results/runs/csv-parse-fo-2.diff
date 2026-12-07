@@ -1,0 +1,179 @@
+diff --git a/src/csv.test.ts b/src/csv.test.ts
+index ac0707b..b8122a4 100644
+--- a/src/csv.test.ts
++++ b/src/csv.test.ts
+@@ -8,11 +8,66 @@ test("parses plain rows", () => {
+   ]);
+ });
+ 
++test("parses delimiters, newlines, CRLF, and escaped quotes in quoted fields", () => {
++  expect(parseCsv('"a,b","line 1\nline 2","line 3\r\nline 4","say ""hi"""')).toEqual([
++    ["a,b", "line 1\nline 2", "line 3\r\nline 4", 'say "hi"'],
++  ]);
++});
++
++test("parses empty quoted fields and a quoted literal quote", () => {
++  expect(parseCsv('"",""""')).toEqual([["", '"']]);
++});
++
++test("treats quotes outside the start of a field as ordinary characters", () => {
++  expect(parseCsv('a"b, "c,d",x"y"z')).toEqual([['a"b', ' "c', 'd"', 'x"y"z']]);
++});
++
++test("preserves whitespace around fields without trimming it", () => {
++  expect(parseCsv(' a , "b" ,c ')).toEqual([[" a ", ' "b" ', "c "]]);
++});
++
++test("supports LF and CRLF records without retaining carriage returns", () => {
++  expect(parseCsv("a,b\r\nc,d\ne,f\r\n")).toEqual([
++    ["a", "b"],
++    ["c", "d"],
++    ["e", "f"],
++  ]);
++});
++
++test("treats a bare carriage return as field data", () => {
++  expect(parseCsv("a\rb,c\r")).toEqual([["a\rb", "c\r"]]);
++});
++
++test("handles empty input, blank records, and trailing line breaks", () => {
++  expect(parseCsv("")).toEqual([]);
++  expect(parseCsv("\n")).toEqual([[""]]);
++  expect(parseCsv("a\n\nb")).toEqual([["a"], [""], ["b"]]);
++  expect(parseCsv("a\n")).toEqual([["a"]]);
++  expect(parseCsv("a\n\n")).toEqual([["a"], [""]]);
++  expect(parseCsv("a\r\n\r\n")).toEqual([["a"], [""]]);
++});
++
++test("throws for an unterminated quoted field", () => {
++  expect(() => parseCsv('a,"b\nc')).toThrow(/unterminated/);
++});
++
++test("drops only a leading byte order mark", () => {
++  expect(parseCsv("\ufeffa,b\n\ufeffc,d")).toEqual([
++    ["a", "b"],
++    ["\ufeffc", "d"],
++  ]);
++});
++
+ test("custom delimiter", () => {
+   expect(parseCsv("a;b\n1;2", { delimiter: ";" })).toEqual([
+     ["a", "b"],
+     ["1", "2"],
+   ]);
++  expect(parseCsv('"a\tb"\tc', { delimiter: "\t" })).toEqual([["a\tb", "c"]]);
++});
++
++test("allows rows with different field counts outside header mode", () => {
++  expect(parseCsv("a,b\nc\n1,2,3")).toEqual([["a", "b"], ["c"], ["1", "2", "3"]]);
+ });
+ 
+ test("header mode maps rows to objects", () => {
+@@ -22,6 +77,22 @@ test("header mode maps rows to objects", () => {
+   ]);
+ });
+ 
+-test("header mode rejects a short row", () => {
+-  expect(() => parseCsv("a,b\n1", { header: true })).toThrow(/2/);
++test("header mode handles empty input and header-only input", () => {
++  expect(parseCsv("", { header: true })).toEqual([]);
++  expect(parseCsv("a,b", { header: true })).toEqual([]);
++  expect(parseCsv("a,b\n", { header: true })).toEqual([]);
++});
++
++test("header mode rejects a short row with its row number", () => {
++  expect(() => parseCsv("a,b\n1,2\n3", { header: true })).toThrow(/row 3/);
++});
++
++test("header mode rejects a long row with its row number", () => {
++  expect(() => parseCsv("a,b\n1,2,3", { header: true })).toThrow(/row 2/);
++});
++
++test("header mode lets the last repeated header name win", () => {
++  expect(parseCsv("name,name,name\nfirst,second,third", { header: true })).toEqual([
++    { name: "third" },
++  ]);
+ });
+diff --git a/src/csv.ts b/src/csv.ts
+index 5925ecc..633d468 100644
+--- a/src/csv.ts
++++ b/src/csv.ts
+@@ -10,7 +10,77 @@ export function parseCsv(text: string, opts: { delimiter?: string; header: true
+ export function parseCsv(text: string, opts?: CsvOptions): string[][] | Record<string, string>[];
+ export function parseCsv(text: string, opts: CsvOptions = {}): string[][] | Record<string, string>[] {
+   const delimiter = opts.delimiter ?? ",";
+-  const rows = text.split("\n").map((line) => line.split(delimiter));
++  if (delimiter.length !== 1) {
++    throw new Error("delimiter must be a single character");
++  }
++
++  // A BOM is metadata, not part of the first field.
++  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
++  if (text === "") return [];
++
++  const rows: string[][] = [];
++  let row: string[] = [];
++  let field = "";
++  let atFieldStart = true;
++  let inQuotes = false;
++  let i = 0;
++
++  const endRecord = () => {
++    row.push(field);
++    rows.push(row);
++    row = [];
++    field = "";
++    atFieldStart = true;
++  };
++
++  while (i < text.length) {
++    const char = text[i] as string;
++
++    if (inQuotes) {
++      if (char === '"') {
++        if (text[i + 1] === '"') {
++          field += '"';
++          i += 2;
++        } else {
++          inQuotes = false;
++          i++;
++        }
++      } else {
++        // This also preserves LF and CRLF inside quoted fields verbatim.
++        field += char;
++        i++;
++      }
++      continue;
++    }
++
++    if (atFieldStart && char === '"') {
++      inQuotes = true;
++      atFieldStart = false;
++      i++;
++    } else if (char === delimiter) {
++      row.push(field);
++      field = "";
++      atFieldStart = true;
++      i++;
++    } else if (char === "\n") {
++      endRecord();
++      i++;
++    } else if (char === "\r" && text[i + 1] === "\n") {
++      endRecord();
++      i += 2;
++    } else {
++      field += char;
++      atFieldStart = false;
++      i++;
++    }
++  }
++
++  if (inQuotes) throw new Error("unterminated quoted field");
++
++  // A record separator at EOF has already completed the final record. An
++  // unterminated final record still needs to be flushed, including `""`.
++  if (row.length > 0 || !atFieldStart) endRecord();
++
+   if (!opts.header) return rows;
+   const [head, ...body] = rows;
+   if (head === undefined) return [];

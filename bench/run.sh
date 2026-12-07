@@ -1,6 +1,8 @@
 #!/bin/bash
 # run.sh <task> <arm> <n>: one trial. Arms:
-#   fh  FreeHand (Docker image `freehand-bench`, model calls through ./proxy.ts on :8787)
+#   fh  FreeHand + Claude Opus 5.5 (Docker image `freehand-bench`, model calls through ./proxy.ts on :8787)
+#   fx  FreeHand + gpt-6.2-astra, effort high (as the Codex arms)
+#   fo  FreeHand + Kimi K3.1 Pro, default effort (as the OpenCode arms)
 #   cb  Claude Code, default prompt and tools, no user/project settings, no MCP
 #   cf  Claude Code via ../claude/claude-freehand
 #   xb  Codex, default prompt and tools (../codex/codex-freehand --stock: same isolation, no user config)
@@ -17,14 +19,19 @@ out="$BENCH/results/runs"; mkdir -p "$out"
 dir="$(mktemp -d)/$id"
 "$BENCH/prepare.sh" "$task" "$dir"
 prompt="$(cat "$BENCH/tasks/$task/TASK.md")"
-[ "$arm" = fh ] && echo "$id" > "$BENCH/results/current-run"   # read by proxy.ts, fh arm only
+case "$arm" in f?) echo "$id" > "$BENCH/results/current-run" ;; esac   # read by proxy.ts, Freehand arms only
 start=$(date +%s)
 case "$arm" in
-  fh)
+  fh|fx|fo)
+    case "$arm" in
+      fh) fhm=(--model anthropic/claude-opus-5.5 --effort high) ;;
+      fx) fhm=(--model openai/gpt-6.2-astra --effort high) ;;
+      fo) fhm=(--model moonshotai/kimi-k3.1-pro) ;;
+    esac
     docker run --rm -v "$dir:/task" -e OPENROUTER_API_KEY=via-proxy \
       --add-host=openrouter.ai.bench:host-gateway freehand-bench \
       freehand --json --provider openai-chat --api-base http://openrouter.ai.bench:8787/api/v1 \
-        --api-key-env OPENROUTER_API_KEY --model anthropic/claude-opus-5.5 --effort high -p "$prompt" \
+        --api-key-env OPENROUTER_API_KEY "${fhm[@]}" -p "$prompt" \
       > "$out/$id.out" 2> "$out/$id.err" ;;
   cb)
     (cd "$dir" && claude -p "$prompt" --model claude-opus-5-5 --effort high --output-format json \
@@ -46,7 +53,7 @@ case "$arm" in
 esac
 rc=$?
 end=$(date +%s)
-[ "$arm" = fh ] && : > "$BENCH/results/current-run"
+case "$arm" in f?) : > "$BENCH/results/current-run" ;; esac
 "$BENCH/tasks/$task/hidden/grade.sh" "$dir" > "$out/$id.grade" 2>&1
 pass=$?
 (cd "$dir" && git status --short > "$out/$id.status" && git add -A -N && git diff > "$out/$id.diff")   # -N: new files in the diff too

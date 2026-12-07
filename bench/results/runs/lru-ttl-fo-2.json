@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "moonshotai/kimi-k3.1-pro",
+  "usage": {
+    "model_calls": 7,
+    "tool_calls": 6,
+    "input_tokens": 49220,
+    "cached_tokens": 34560,
+    "cache_write_tokens": 0,
+    "output_tokens": 7250,
+    "cost_usd": 0.108732
+  },
+  "transcript_mentions": 0,
+  "result": "Implemented the TTL/LRU contract fixes in `src/ttl-lru.ts`:\n\n- `size`, `get`, and `set` now sweep expired entries before operating.\n- Expired entries are never returned by `get`.\n- Replacing a live key reports the old value, resets its TTL, and updates recency.\n- Capacity checks now operate only on live entries.\n\nAdded regression tests in `src/ttl-lru.test.ts` covering expiry boundaries, eviction ordering and callbacks, replacement, capacity, custom TTLs, recency, and deletion.\n\nValidation: **14 tests passed**, `git diff --check` passed. No commit created."
+}

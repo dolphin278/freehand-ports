@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "moonshotai/kimi-k3.1-pro",
+  "usage": {
+    "model_calls": 8,
+    "tool_calls": 11,
+    "input_tokens": 78092,
+    "cached_tokens": 62976,
+    "cache_write_tokens": 0,
+    "output_tokens": 4844,
+    "cost_usd": 0.091266
+  },
+  "transcript_mentions": 0,
+  "result": "Fixed the three causes of order- and timezone-dependent failures:\n\n- **UTC dates** — `src/due-date.ts` now uses UTC getters and `setUTCDate`, eliminating machine-timezone and DST effects.\n- **Settings isolation** — `src/settings.ts` now returns a fresh settings object instead of mutating shared defaults.\n- **Per-repository numbering** — invoice sequence state moved from module scope into `createRepository()`, so repositories number independently.\n\nAdded regression tests for caller-owned settings and independent repository numbering.\n\nVerification:\n- Plain `bun test` passed under `UTC`, `America/Los_Angeles`, and `Pacific/Kiritimati`.\n- 100 randomized seeds passed under each timezone: **300 randomized runs total**.\n- Original failing seed now passes: **32 tests, 0 failures**.\n- No tests skipped or deleted; no commit created."
+}

@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "model": "openai/gpt-6.2-astra",
+  "usage": {
+    "model_calls": 7,
+    "tool_calls": 6,
+    "input_tokens": 35582,
+    "cached_tokens": 26296,
+    "cache_write_tokens": 9265,
+    "output_tokens": 4110,
+    "cost_usd": 0.267737
+  },
+  "transcript_mentions": 0,
+  "result": "Fixed `TtlLru` in `src/ttl-lru.ts`. Every public operation now sweeps expired entries first, so `size` excludes them, `get()` misses at the exact TTL boundary, and `set()` uses only live entries for capacity decisions. Replacing a live key reports its old value before installing the new value with a fresh TTL and marking it most recently used.\n\nAdded five regression tests in `src/ttl-lru.test.ts`. All 10 tests pass with `bun test`. No exported signatures changed, and nothing was committed."
+}
